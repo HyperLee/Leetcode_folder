@@ -2,9 +2,15 @@
 
 給定一個未排序的整數陣列 `nums`，請回傳其中**最長的連續整數序列有幾個數**。例如，若最長序列是 `[4, 5, 6]`，答案就是整數 `3`。
 
-[LeetCode 官方題目](https://leetcode.com/problems/longest-consecutive-sequence/description/)
+[LeetCode 英文版](https://leetcode.com/problems/longest-consecutive-sequence/description/) · [力扣中文版](https://leetcode.cn/problems/longest-consecutive-sequence/)
 
 ## 什麼是連續序列？
+
+> **讀題提醒（英文版與中文版）**
+>
+> 英文版題幹的 `consecutive elements sequence` 沒有明說「連續」是否要求原陣列中的位置相鄰。中文版有括號補充「不要求序列元素在原陣列中連續」。
+>
+> 只讀英文版時，可以用下方的官方範例 1 確認。`[100, 4, 200, 1, 3, 2]` 可以形成 `[1, 2, 3, 4]`，即使 `4` 比 `1` 早出現，而且中間隔著 `200`。
 
 把序列由小到大寫出來時，後一個數必須剛好比前一個數大 `1`，而且每個數都必須出現在 `nums` 中。
 
