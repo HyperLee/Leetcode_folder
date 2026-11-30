@@ -1,7 +1,5 @@
 namespace leetcode_1357;
 
-class Program
-{
     /// <summary>
     /// 1357. Apply Discount Every n Orders
     /// https://leetcode.com/problems/apply-discount-every-n-orders/description/
@@ -40,10 +38,76 @@ class Program
     /// 若顧客符合折扣條件，回傳折扣後的金額。答案與正確值的誤差在 10^-5 以內即可接受。
     /// 
     /// </summary>
-    /// <param name="args"></param>
-    static void Main(string[] args)
+internal static class Program
+{
+    /// <summary>
+    /// 執行內建的收銀台測試，依序比對官方範例與折扣邊界案例的實付金額。
+    /// </summary>
+    /// <returns>全部通過時回傳 0，任何一筆金額不符時回傳 1。</returns>
+    private static int Main()
     {
-        Console.WriteLine("Hello, World!");
+        (string Name, Cashier Cashier, (int[] Product, int[] Amount, double Expected)[] Bills)[] cases =
+        [
+            (
+                "官方範例",
+                new Cashier(3, 50, [1, 2, 3, 4, 5, 6, 7], [100, 200, 300, 400, 300, 200, 100]),
+                [
+                    ([1, 2], [1, 2], 500),
+                    ([3, 7], [10, 10], 4000),
+                    ([1, 2, 3, 4, 5, 6, 7], [1, 1, 1, 1, 1, 1, 1], 800),
+                    ([4], [10], 4000),
+                    ([7, 3], [10, 10], 4000),
+                    ([7, 5, 3, 1, 6, 4, 2], [10, 10, 10, 9, 9, 9, 7], 7350),
+                    ([2, 3, 5], [5, 3, 2], 2500)
+                ]),
+            ("每筆折扣與小數", new Cashier(1, 25, [200], [7]), [([200], [1], 5.25), ([200], [2], 10.5)]),
+            ("零折扣", new Cashier(2, 0, [42], [13]), [([42], [2], 26), ([42], [2], 26)]),
+            ("全額折扣", new Cashier(2, 100, [42], [13]), [([42], [2], 26), ([42], [2], 0)])
+        ];
+
+        int passed = 0;
+        int total = 0;
+        foreach (var testCase in cases)
+        {
+            passed += RunBills(testCase.Name, testCase.Cashier, testCase.Bills);
+            total += testCase.Bills.Length;
+        }
+
+        Console.WriteLine($"通過 {passed}/{total} 筆帳單測試。");
+        return passed == total ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 用同一個收銀台依序結算一組訂單，以絕對誤差 1e-5 比對金額，並列印每筆結果。
+    /// </summary>
+    /// <param name="name">顯示在結果中的案例名稱。</param>
+    /// <param name="cashier">已依案例規則初始化的收銀台。</param>
+    /// <param name="bills">按結帳順序排列的商品編號、對應購買數量與預期實付金額。</param>
+    /// <returns>金額符合預期的帳單筆數。</returns>
+    private static int RunBills(
+        string name,
+        Cashier cashier,
+        (int[] Product, int[] Amount, double Expected)[] bills)
+    {
+        const double tolerance = 1e-5;
+        int passed = 0;
+
+        for (int i = 0; i < bills.Length; i++)
+        {
+            (int[] product, int[] amount, double expected) = bills[i];
+            double actual = cashier.GetBill(product, amount);
+            bool matches = Math.Abs(actual - expected) <= tolerance;
+            if (matches)
+            {
+                passed++;
+            }
+
+            string status = matches ? "PASS" : "FAIL";
+            Console.WriteLine(FormattableString.Invariant(
+                $"[{status}] {name}第 {i + 1} 筆，預期 {expected}，實際 {actual}"));
+        }
+
+        return passed;
     }
 }
 
@@ -56,51 +120,55 @@ class Program
 /// </summary>
 public class Cashier
 {
-    private Dictionary<int, int> price;
-    private int n;
-    private int discount;
-    private int customId;
+    private readonly Dictionary<int, int> _pricesByProduct;
+    private readonly int _discountInterval;
+    private readonly int _discount;
+    private int _orderNumber;
 
     /// <summary>
-    /// 
+    /// 建立收銀台，將同位置的商品編號與單價配對成字典，並從零開始計算訂單筆數。
     /// </summary>
-    /// <param name="n"></param>
-    /// <param name="discount"></param>
-    /// <param name="products"></param>
-    /// <param name="prices"></param>
+    /// <param name="n">折扣間隔，必須為正整數。</param>
+    /// <param name="discount">符合條件時減免的百分比，範圍為 0 至 100。</param>
+    /// <param name="products">價目表中的商品編號，編號各不相同。</param>
+    /// <param name="prices">與 <paramref name="products"/> 等長且逐項對應的正整數單價。</param>
     public Cashier(int n, int discount, int[] products, int[] prices)
     {
-        this.n = n;
-        this.discount = discount;
-        this.customId = 0;
-        this.price = new Dictionary<int, int>();
+        _discountInterval = n;
+        _discount = discount;
+        _pricesByProduct = new Dictionary<int, int>(products.Length);
 
-        for(int i = 0; i < products.Length; i++)
+        for (int i = 0; i < products.Length; i++)
         {
-            price[products[i]] = price[i];
+            // 價目表以陣列位置配對，結帳時則以商品編號查價。
+            _pricesByProduct[products[i]] = prices[i];
         }
     }
 
     /// <summary>
-    /// 
+    /// 結算一筆訂單並推進訂單序號，依商品編號查價、乘以數量後加總，
+    /// 在序號為折扣間隔的倍數時按比例減免整筆小計。
     /// </summary>
-    /// <param name="product"></param>
-    /// <param name="amount"></param>
-    /// <returns></returns>
+    /// <param name="product">本筆購買的商品編號，須存在於價目表且彼此不同。</param>
+    /// <param name="amount">與 <paramref name="product"/> 等長且逐項對應的正整數購買數量。</param>
+    /// <returns>這筆訂單的實付金額，包含適用的折扣，保留小數。</returns>
     public double GetBill(int[] product, int[] amount)
     {
-        customId++;
-        double payment = 0.0;
+        // 每次呼叫算一筆訂單，所以第一筆的序號為 1。
+        _orderNumber++;
+        double subtotal = 0.0;
 
-        for(int i = 0; i < product.Length; i++)
+        for (int i = 0; i < product.Length; i++)
         {
-            payment += price[product[i] * amount[i]];
+            subtotal += _pricesByProduct[product[i]] * amount[i];
         }
 
-        if(customId % n == 0)
+        // 第 n、2n、3n 筆的餘數皆為 0，使用 100.0 保留小數比例。
+        if (_orderNumber % _discountInterval == 0)
         {
-            payment -= payment * discount / 100.0;
+            return subtotal * ((100 - _discount) / 100.0);
         }
-        return payment;
+
+        return subtotal;
     }
 }
