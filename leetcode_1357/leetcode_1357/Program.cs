@@ -46,3 +46,61 @@ class Program
         Console.WriteLine("Hello, World!");
     }
 }
+
+/// <summary>
+/// 方法一：模拟
+/// 我们将所有的物品以及它们的价格存放进哈希映射（HashMap）中。
+/// 对于哈希映射中的每个键值对，键表示物品的编号，值表示物品的价格，这样我们就可以方便快速地统计每一位顾客的消费金额了。
+/// 为了判断每一位顾客是否可以得到折扣，我们还需要使用一个计数器表示当前顾客的序号，如果该序号是 n 的倍数，
+/// 我们就按照discount 对顾客的消费金额进行打折。
+/// </summary>
+public class Cashier
+{
+    private Dictionary<int, int> price;
+    private int n;
+    private int discount;
+    private int customId;
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="n"></param>
+    /// <param name="discount"></param>
+    /// <param name="products"></param>
+    /// <param name="prices"></param>
+    public Cashier(int n, int discount, int[] products, int[] prices)
+    {
+        this.n = n;
+        this.discount = discount;
+        this.customId = 0;
+        this.price = new Dictionary<int, int>();
+
+        for(int i = 0; i < products.Length; i++)
+        {
+            price[products[i]] = price[i];
+        }
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <param name="product"></param>
+    /// <param name="amount"></param>
+    /// <returns></returns>
+    public double GetBill(int[] product, int[] amount)
+    {
+        customId++;
+        double payment = 0.0;
+
+        for(int i = 0; i < product.Length; i++)
+        {
+            payment += price[product[i] * amount[i]];
+        }
+
+        if(customId % n == 0)
+        {
+            payment -= payment * discount / 100.0;
+        }
+        return payment;
+    }
+}
