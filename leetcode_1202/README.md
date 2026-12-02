@@ -11,7 +11,7 @@
 | 配對中的索引 | `0 <= pairs[i][0], pairs[i][1] < s.length` |
 | 字元 | 小寫英文字母 `a` 到 `z` |
 
-完整題意與三個範例見 [PROBLEM.md](./PROBLEM.md)。並查集與圖走訪的前置知識見 [ALGORITHM_BASICS.md](./ALGORITHM_BASICS.md)。兩種 C# 解法與可執行的範例都在 [Program.cs](./leetcode_1202/Program.cs)。
+完整題意與三個範例見 [PROBLEM.md](./PROBLEM.md)。並查集與圖走訪的前置知識見 [ALGORITHM_BASICS.md](./ALGORITHM_BASICS.md)。兩種 C# 解法都是 `Program` 內的 `private static` 方法，由 `Main` 直接呼叫。並查集使用同一檔案中宣告在 `Program` 內的 `private class DisjointSetUnion`。兩種解法各自完成分組、排序與回填。原始碼與可執行範例見 [Program.cs](./leetcode_1202/Program.cs)。
 
 ## 解題出發點
 

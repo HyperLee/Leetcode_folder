@@ -2,14 +2,14 @@
 
 ## Project Structure
 
-This directory contains the C# console scaffold for LeetCode 1202, Smallest String With Swaps. `leetcode_1202/Program.cs` contains the `Main` entry point and the English and Traditional Chinese problem summary. `leetcode_1202/leetcode_1202.csproj` targets `net11.0`. `.vscode/` contains the build task and debugger configuration. Keep generated `bin/` and `obj/` files out of commits.
+This directory contains a C# console project for LeetCode 1202, Smallest String With Swaps. `leetcode_1202/Program.cs` contains the bilingual problem summary, the union-find and graph + BFS solutions, and the `Main` entry point that checks both solutions. `leetcode_1202/leetcode_1202.csproj` targets `net11.0`. `.vscode/` contains the build task and debugger configuration. Keep generated `bin/` and `obj/` files out of commits.
 
 ## Build and Run
 
 Run these commands from the directory containing this guide with the .NET 11 SDK installed.
 
 - `dotnet build leetcode_1202/leetcode_1202.csproj` restores dependencies and compiles the project.
-- `dotnet run --project leetcode_1202/leetcode_1202.csproj` builds and runs the console app. The scaffold currently prints `Hello, World!`.
+- `dotnet run --project leetcode_1202/leetcode_1202.csproj` builds and runs the console checks, ending with `8/8 checks passed.` when all checks succeed.
 - In VS Code, open this directory and press F5 with **Debug leetcode_1202** selected to build and start the debugger.
 
 ## Coding Style
@@ -18,7 +18,7 @@ Follow `.editorconfig`. Indent C# with four spaces and project XML and JSON with
 
 ## Testing
 
-The scaffold has no test framework or coverage threshold. Use the run command above to smoke-test the entry point. When implementing the solution, verify the problem examples and cover empty swap pairs, transitive swaps, and disconnected index groups. If adding a console test harness, run it with the same command and give each case a descriptive name such as `EmptyPairs_ReturnsOriginalString`.
+Use the run command above to check both solutions against the three official examples and the empty-pair case. These cases cover disconnected index groups and transitive swaps. The program exits with code `1` if any result differs from the expected string. Give new cases descriptive names such as `EmptyPairs_ReturnsOriginalString`.
 
 ## Commits and Pull Requests
 

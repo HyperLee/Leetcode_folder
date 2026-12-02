@@ -1,6 +1,6 @@
 namespace leetcode_1202;
 
-class Program
+static class Program
 {
     /// <summary>
     /// 1202. Smallest String With Swaps
@@ -27,13 +27,12 @@ class Program
             ("EmptyPairs_ReturnsOriginalString", "dcab", [], "dcab"),
         ];
 
-        Solution solution = new();
         int failures = 0;
 
         foreach ((string name, string input, IList<IList<int>> pairs, string expected) in cases)
         {
-            failures += Check("Union-Find", name, expected, solution.SmallestStringWithSwapsUnionFind(input, pairs));
-            failures += Check("Graph + BFS", name, expected, solution.SmallestStringWithSwapsBfs(input, pairs));
+            failures += Check("Union-Find", name, expected, SmallestStringWithSwapsUnionFind(input, pairs));
+            failures += Check("Graph + BFS", name, expected, SmallestStringWithSwapsBfs(input, pairs));
         }
 
         Console.WriteLine($"{cases.Length * 2 - failures}/{cases.Length * 2} checks passed.");
@@ -59,17 +58,14 @@ class Program
         Console.Error.WriteLine($"FAIL {method} | {name} | expected \"{expected}\", got \"{actual}\"");
         return 1;
     }
-}
 
-public sealed class Solution
-{
     /// <summary>
     /// 用並查集合併可交換的索引，將同組字元排序後由左到右回填。
     /// </summary>
     /// <param name="s">由小寫英文字母組成的非空字串。</param>
     /// <param name="pairs">允許交換的零起始索引配對。索引須在字串範圍內，配對清單可為空。</param>
     /// <returns>透過允許的交換可得到的字典序最小字串。</returns>
-    public string SmallestStringWithSwapsUnionFind(string s, IList<IList<int>> pairs)
+    private static string SmallestStringWithSwapsUnionFind(string s, IList<IList<int>> pairs)
     {
         DisjointSetUnion dsu = new(s.Length);
         foreach (IList<int> pair in pairs)
@@ -115,7 +111,7 @@ public sealed class Solution
     /// <param name="s">由小寫英文字母組成的非空字串。</param>
     /// <param name="pairs">允許交換的零起始索引配對。索引須在字串範圍內，配對清單可為空。</param>
     /// <returns>透過允許的交換可得到的字典序最小字串。</returns>
-    public string SmallestStringWithSwapsBfs(string s, IList<IList<int>> pairs)
+    private static string SmallestStringWithSwapsBfs(string s, IList<IList<int>> pairs)
     {
         List<int>?[] neighbors = new List<int>?[s.Length];
         foreach (IList<int> pair in pairs)
@@ -185,7 +181,7 @@ public sealed class Solution
         return new string(result);
     }
 
-    private sealed class DisjointSetUnion
+    private class DisjointSetUnion
     {
         private readonly int[] parent;
         private readonly int[] size;
