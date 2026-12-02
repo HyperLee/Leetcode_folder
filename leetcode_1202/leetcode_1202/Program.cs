@@ -40,6 +40,14 @@ class Program
         return failures == 0 ? 0 : 1;
     }
 
+    /// <summary>
+    /// 比對測試案例的實際與預期結果，並輸出該解法的檢查結果。
+    /// </summary>
+    /// <param name="method">受測解法的名稱。</param>
+    /// <param name="name">測試案例的名稱。</param>
+    /// <param name="expected">預期得到的字串。</param>
+    /// <param name="actual">解法實際回傳的字串。</param>
+    /// <returns>通過時為 0，失敗時為 1，供測試入口累計失敗數。</returns>
     private static int Check(string method, string name, string expected, string actual)
     {
         if (actual == expected)
@@ -55,6 +63,12 @@ class Program
 
 public sealed class Solution
 {
+    /// <summary>
+    /// 用並查集合併可交換的索引，將同組字元排序後由左到右回填。
+    /// </summary>
+    /// <param name="s">由小寫英文字母組成的非空字串。</param>
+    /// <param name="pairs">允許交換的零起始索引配對。索引須在字串範圍內，配對清單可為空。</param>
+    /// <returns>透過允許的交換可得到的字典序最小字串。</returns>
     public string SmallestStringWithSwapsUnionFind(string s, IList<IList<int>> pairs)
     {
         DisjointSetUnion dsu = new(s.Length);
@@ -81,6 +95,7 @@ public sealed class Solution
             characters.Sort(static (first, second) => second.CompareTo(first));
         }
 
+        // 從最左側索引開始，每個位置都先取自己所在組的最小剩餘字元。
         char[] result = new char[s.Length];
         for (int index = 0; index < s.Length; index++)
         {
@@ -94,6 +109,12 @@ public sealed class Solution
         return new string(result);
     }
 
+    /// <summary>
+    /// 將交換配對建成無向圖，逐組以 BFS 找出連通索引，再依索引順序填入排序後的字元。
+    /// </summary>
+    /// <param name="s">由小寫英文字母組成的非空字串。</param>
+    /// <param name="pairs">允許交換的零起始索引配對。索引須在字串範圍內，配對清單可為空。</param>
+    /// <returns>透過允許的交換可得到的字典序最小字串。</returns>
     public string SmallestStringWithSwapsBfs(string s, IList<IList<int>> pairs)
     {
         List<int>?[] neighbors = new List<int>?[s.Length];
@@ -117,6 +138,7 @@ public sealed class Solution
                 continue;
             }
 
+            // 所有索引都在入列時標記，避免同一索引沿不同路徑重複入列。
             visited[start] = true;
             queue.Enqueue(start);
 
@@ -168,6 +190,10 @@ public sealed class Solution
         private readonly int[] parent;
         private readonly int[] size;
 
+        /// <summary>
+        /// 初始化指定數量的單元素集合，每個索引的根一開始是自己。
+        /// </summary>
+        /// <param name="count">用來建立集合的索引數量。</param>
         public DisjointSetUnion(int count)
         {
             parent = new int[count];
@@ -179,6 +205,11 @@ public sealed class Solution
             }
         }
 
+        /// <summary>
+        /// 沿父節點找到所在集合的根，並在遞迴回傳時縮短查找路徑。
+        /// </summary>
+        /// <param name="index">並查集中的有效索引。</param>
+        /// <returns>該索引所在集合的根索引。</returns>
         public int Find(int index)
         {
             if (parent[index] != index)
@@ -189,6 +220,11 @@ public sealed class Solution
             return parent[index];
         }
 
+        /// <summary>
+        /// 合併兩個索引所在的集合，讓較小集合的根接到較大集合的根。
+        /// </summary>
+        /// <param name="first">並查集中的第一個有效索引。</param>
+        /// <param name="second">並查集中的第二個有效索引。</param>
         public void Union(int first, int second)
         {
             int firstRoot = Find(first);
@@ -198,6 +234,7 @@ public sealed class Solution
                 return;
             }
 
+            // 只讓較小集合的節點多一層，限制查找路徑的長度。
             if (size[firstRoot] < size[secondRoot])
             {
                 (firstRoot, secondRoot) = (secondRoot, firstRoot);
