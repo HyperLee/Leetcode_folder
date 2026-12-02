@@ -33,9 +33,11 @@ static class Program
         {
             failures += Check("Union-Find", name, expected, SmallestStringWithSwapsUnionFind(input, pairs));
             failures += Check("Graph + BFS", name, expected, SmallestStringWithSwapsBfs(input, pairs));
+            failures += Check("Graph + DFS", name, expected, SmallestStringWithSwapsDfs(input, pairs));
         }
 
-        Console.WriteLine($"{cases.Length * 2 - failures}/{cases.Length * 2} checks passed.");
+        int checks = cases.Length * 3;
+        Console.WriteLine($"{checks - failures}/{checks} checks passed.");
         return failures == 0 ? 0 : 1;
     }
 
@@ -113,6 +115,22 @@ static class Program
     /// <returns>透過允許的交換可得到的字典序最小字串。</returns>
     private static string SmallestStringWithSwapsBfs(string s, IList<IList<int>> pairs)
     {
+        return SmallestStringWithSwapsGraph(s, pairs, useDfs: false);
+    }
+
+    /// <summary>
+    /// 將交換配對建成無向圖，以遞迴 DFS 找出連通索引，再排序回填。
+    /// </summary>
+    /// <param name="s">由小寫英文字母組成的非空字串。</param>
+    /// <param name="pairs">允許交換的零起始索引配對。索引須在字串範圍內，配對清單可為空。</param>
+    /// <returns>透過允許的交換可得到的字典序最小字串。</returns>
+    private static string SmallestStringWithSwapsDfs(string s, IList<IList<int>> pairs)
+    {
+        return SmallestStringWithSwapsGraph(s, pairs, useDfs: true);
+    }
+
+    private static string SmallestStringWithSwapsGraph(string s, IList<IList<int>> pairs, bool useDfs)
+    {
         List<int>?[] neighbors = new List<int>?[s.Length];
         foreach (IList<int> pair in pairs)
         {
@@ -124,7 +142,7 @@ static class Program
 
         char[] result = s.ToCharArray();
         bool[] visited = new bool[s.Length];
-        Queue<int> queue = new();
+        Queue<int>? queue = useDfs ? null : new Queue<int>();
         List<int> indices = new();
 
         for (int start = 0; start < s.Length; start++)
@@ -134,33 +152,18 @@ static class Program
                 continue;
             }
 
-            // 所有索引都在入列時標記，避免同一索引沿不同路徑重複入列。
-            visited[start] = true;
-            queue.Enqueue(start);
-
-            while (queue.TryDequeue(out int index))
+            if (queue is null)
             {
-                indices.Add(index);
-                if (neighbors[index] is not List<int> adjacent)
-                {
-                    continue;
-                }
-
-                foreach (int neighbor in adjacent)
-                {
-                    if (visited[neighbor])
-                    {
-                        continue;
-                    }
-
-                    visited[neighbor] = true;
-                    queue.Enqueue(neighbor);
-                }
+                CollectWithDfs(start);
+            }
+            else
+            {
+                CollectWithBfs(start, queue);
             }
 
             if (indices.Count > 1)
             {
-                // BFS 的走訪順序可能與索引的升冪順序不同。
+                // 圖的走訪順序可能與索引的升冪順序不同。
                 indices.Sort();
                 char[] characters = new char[indices.Count];
                 for (int position = 0; position < indices.Count; position++)
@@ -179,6 +182,48 @@ static class Program
         }
 
         return new string(result);
+
+        void CollectWithBfs(int start, Queue<int> pending)
+        {
+            // 索引在入列時標記，避免沿不同路徑重複入列。
+            visited[start] = true;
+            pending.Enqueue(start);
+            while (pending.TryDequeue(out int index))
+            {
+                indices.Add(index);
+                if (neighbors[index] is not List<int> adjacent)
+                {
+                    continue;
+                }
+
+                foreach (int neighbor in adjacent)
+                {
+                    if (!visited[neighbor])
+                    {
+                        visited[neighbor] = true;
+                        pending.Enqueue(neighbor);
+                    }
+                }
+            }
+        }
+
+        void CollectWithDfs(int index)
+        {
+            visited[index] = true;
+            indices.Add(index);
+            if (neighbors[index] is not List<int> adjacent)
+            {
+                return;
+            }
+
+            foreach (int neighbor in adjacent)
+            {
+                if (!visited[neighbor])
+                {
+                    CollectWithDfs(neighbor);
+                }
+            }
+        }
     }
 
     private class DisjointSetUnion
