@@ -13,7 +13,7 @@
 - `1 <= s.Length <= 100`。
 - `s` 只含小寫英文字母 `a` 到 `z`。
 
-## 解法：從兩端往中央比較
+## 解法一：單索引
 
 ### 推導對稱索引
 
@@ -74,7 +74,7 @@ i = i + 1 --> check the loop bound again
 - 時間複雜度為 `O(n)`，最多比較 `(n + 1) / 2` 次。若首尾相同，只比較一次。
 - 額外空間複雜度為 `O(1)`，直接以索引讀取原字串。
 
-## 官方範例演示
+## 單索引的官方範例演示
 
 ### 範例一 `abcacbd` 回傳 `1`
 
@@ -113,9 +113,61 @@ i = 2 :     L R       s[2] != s[3]  -> next
 i = 3 :               loop ends    -> return -1
 ```
 
+## 解法二：雙指標
+
+### 指標如何移動
+
+`FirstMatchingIndexTwoPointers` 將 `left` 放在索引 `0`，`right` 放在索引 `s.Length - 1`。每輪先比較 `s[left]` 和 `s[right]`。相同就回傳 `left`，不同就讓 `left++` 和 `right--`。左側索引每輪增加一格，因此第一個命中的索引就是最小索引。
+
+初始時 `left + right == n - 1`。每輪左側加 `1`，右側減 `1`，總和維持不變，所以右側位置一直等於 `n - 1 - left`。
+
+迴圈條件 `left <= right` 包含兩種情形。`left < right` 時比較兩個不同位置，`left == right` 時比較中央字元和自己。偶數長度若一直沒有匹配，指標會交錯成 `left > right`，此時每組對稱位置都已比較，回傳 `-1`。
+
+### 官方範例的指標移動
+
+`abcacbd` 的首尾不同。左右各移一格後，兩個指標都指向 `b`，所以回傳 `1`。
+
+```text
+index : 0 1 2 3 4 5 6
+s     : a b c a c b d
+(0,6) : L           R   a != d  -> move inward
+(1,5) :   L       R     b == b  -> return 1
+```
+
+`abc` 的首尾不同。兩個指標在索引 `1` 相遇，`left <= right` 仍成立，因此會比較中央字元和自己。
+
+```text
+index : 0 1 2
+s     : a b c
+(0,2) : L   R   a != c  -> move inward
+(1,1) :   *     b == b  -> return 1
+
+* = both pointers
+```
+
+`abcdab` 的三組對稱字元都不同。比較完 `(2, 3)` 後，指標移到 `(3, 2)`，迴圈條件失敗，所以回傳 `-1`。
+
+```text
+index : 0 1 2 3 4 5
+s     : a b c d a b
+(0,5) : L         R   a != b  -> move inward
+(1,4) :   L     R     b != a  -> move inward
+(2,3) :     L R       c != d  -> move inward
+(3,2) :     R L       left > right  -> return -1
+```
+
+## 解法比較
+
+| 解法 | 如何取得對稱位置 | 最壞時間 | 額外空間 |
+| --- | --- | --- | --- |
+| 單索引 `FirstMatchingIndex` | 從 `i` 計算 `n - 1 - i`，用 `(n + 1) / 2` 控制比較次數。 | `O(n)` | `O(1)` |
+| 雙指標 `FirstMatchingIndexTwoPointers` | 同步移動 `left` 和 `right`，用 `left <= right` 控制是否繼續。 | `O(n)` | `O(1)` |
+
+單索引寫法能直接對照題目公式。雙指標寫法則把中央相遇和指標交錯直接表達在迴圈條件中。
+
 ## 建置與執行
 
-使用 .NET 11 SDK，在放置本 README 的目錄執行以下指令。`Main` 使用內建測試案例，無需傳入參數。全部通過時程序結束碼為 `0`，有任一筆失敗時為 `1`。
+使用 .NET 11 SDK，在放置本 README 的目錄執行以下指令。`Main` 會以相同六筆內建案例驗證兩種解法，無需傳入參數。每筆案例的 `singleIndex` 和 `twoPointers` 都與 `expected` 一致時才算通過。全部通過時程序結束碼為 `0`，有任一筆失敗時為 `1`。
 
 ```powershell
 dotnet build leetcode_3884/leetcode_3884.csproj
@@ -136,11 +188,11 @@ dotnet run --project leetcode_3884/leetcode_3884.csproj
 實際執行輸出如下。
 
 ```text
-[PASS] First of multiple matches | s="abcacbd" | expected=1 | actual=1
-[PASS] Odd-length center match | s="abc" | expected=1 | actual=1
-[PASS] Even-length no match | s="abcdab" | expected=-1 | actual=-1
-[PASS] Match at index zero | s="abba" | expected=0 | actual=0
-[PASS] Single character | s="a" | expected=0 | actual=0
-[PASS] Maximum length, innermost match | s="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | expected=49 | actual=49
+[PASS] First of multiple matches | s="abcacbd" | expected=1 | singleIndex=1 | twoPointers=1
+[PASS] Odd-length center match | s="abc" | expected=1 | singleIndex=1 | twoPointers=1
+[PASS] Even-length no match | s="abcdab" | expected=-1 | singleIndex=-1 | twoPointers=-1
+[PASS] Match at index zero | s="abba" | expected=0 | singleIndex=0 | twoPointers=0
+[PASS] Single character | s="a" | expected=0 | singleIndex=0 | twoPointers=0
+[PASS] Maximum length, innermost match | s="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | expected=49 | singleIndex=49 | twoPointers=49
 6/6 tests passed.
 ```

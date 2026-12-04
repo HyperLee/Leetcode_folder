@@ -17,7 +17,7 @@ class Program
     /// 如果沒有符合條件的索引，回傳 -1。
     /// </summary>
     /// <remarks>
-    /// 使用內建案例驗證 <see cref="FirstMatchingIndex"/>，並在主控台列出各筆結果與通過筆數。
+    /// 使用內建案例驗證 <see cref="FirstMatchingIndex"/> 和 <see cref="FirstMatchingIndexTwoPointers"/>，並列出各筆結果與通過筆數。
     /// </remarks>
     /// <param name="args">命令列參數，此測試入口無需傳入參數。</param>
     /// <returns>全部案例通過時回傳 0，有任一案例失敗時回傳 1。</returns>
@@ -38,15 +38,16 @@ class Program
 
         foreach ((string name, string input, int expected) in testCases)
         {
-            int actual = solution.FirstMatchingIndex(input);
-            bool passed = actual == expected;
+            int singleIndexResult = solution.FirstMatchingIndex(input);
+            int twoPointersResult = solution.FirstMatchingIndexTwoPointers(input);
+            bool passed = singleIndexResult == expected && twoPointersResult == expected;
             if (passed)
             {
                 passedCount++;
             }
 
             string status = passed ? "PASS" : "FAIL";
-            Console.WriteLine($"[{status}] {name} | s=\"{input}\" | expected={expected} | actual={actual}");
+            Console.WriteLine($"[{status}] {name} | s=\"{input}\" | expected={expected} | singleIndex={singleIndexResult} | twoPointers={twoPointersResult}");
         }
 
         Console.WriteLine($"{passedCount}/{testCases.Length} tests passed.");
@@ -69,6 +70,32 @@ class Program
             {
                 return i;
             }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// 用兩個指標從字串兩端往中央比較對稱字元，找出第一組相同字元的左側索引。
+    /// </summary>
+    /// <param name="s">長度介於 1 到 100 且只含小寫英文字母的字串。</param>
+    /// <returns>最小的符合條件索引。若找不到相同的對稱字元，回傳 -1。</returns>
+    public int FirstMatchingIndexTwoPointers(string s)
+    {
+        int left = 0;
+        int right = s.Length - 1;
+
+        // 指標相遇時仍須比較，因為奇數長度的中央字元可和自己配對。
+        while (left <= right)
+        {
+            if (s[left] == s[right])
+            {
+                return left;
+            }
+
+            // 兩端各往內移一格，讓 left + right 始終等於 s.Length - 1。
+            left++;
+            right--;
         }
 
         return -1;
