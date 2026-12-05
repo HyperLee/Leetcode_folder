@@ -133,12 +133,58 @@ zadb -> [za]db -> db
 
 ## 解法二：直接使用 `Stack<char>`
 
-`ResultingStringWithStack` 建立容量為 `s.Length` 的 `Stack<char>`。堆疊底端對應剩餘字串最左邊的字元，頂端對應最右邊的字元。讀到新字元時，只需比較這個最右邊的字元。
+兩種寫法共用同一個堆疊演算法。解法一用 `StringBuilder` 的尾端模擬堆疊頂端，這個解法直接使用 `Stack<char>`。堆疊從底端到頂端，就是剩餘字元在原字串中由左到右的順序。
 
-1. 呼叫 `TryPeek(out char top)` 查看頂端。若堆疊為空，`TryPeek` 回傳 `false`，直接進到 `Push`。
-2. 若頂端與目前字元能配對，呼叫 `Pop()` 移除頂端，再用 `continue` 略過目前字元。這樣就完成一次成對移除。
-3. 若堆疊為空或配對失敗，呼叫 `Push(current)` 保留目前字元，供下一個字元比較。
-4. 讀完後，`ToArray()` 會從頂端往底端取值。呼叫 `Array.Reverse` 將陣列改為底端到頂端的順序，再用 `new string(result)` 建立結果。堆疊為空時，這一步回傳 `""`。
+| 操作 | `StringBuilder` | `Stack<char>` |
+| --- | --- | --- |
+| 確認有字元並查看頂端 | 先確認 `remaining.Length > 0`，再讀取 `remaining[remaining.Length - 1]` | `remaining.TryPeek(out char top)` |
+| 移除頂端 | `remaining.Length--` | `remaining.Pop()` |
+| 把目前字元放到頂端 | `remaining.Append(current)` | `remaining.Push(current)` |
+
+```csharp
+public string ResultingStringWithStack(string s)
+{
+    Stack<char> remaining = new Stack<char>(s.Length);
+    foreach (char current in s)
+    {
+        if (remaining.TryPeek(out char top) && AreConsecutive(top, current))
+        {
+            remaining.Pop();
+            continue;
+        }
+
+        remaining.Push(current);
+    }
+
+    // ToArray 由頂端往底端取值，反轉後才是原字串由左到右的順序。
+    char[] result = remaining.ToArray();
+    Array.Reverse(result);
+    return new string(result);
+}
+```
+
+### `TryPeek(out char top)` 怎麼讀？
+
+`TryPeek` 回傳 `bool`，表示是否成功取得頂端。`out char top` 在呼叫時宣告 `top`，並讓方法把值寫進這個變數。
+
+| 堆疊狀態 | `TryPeek` 回傳值 | `top` 的值 |
+| --- | --- | --- |
+| 有字元，頂端是 `'d'` | `true` | `'d'` |
+| 空堆疊 | `false` | `char` 的預設值 `\0` |
+
+`&&` 會從左往右判斷。空堆疊時，`TryPeek` 回傳 `false`，右邊的 `AreConsecutive(top, current)` 會被跳過，接著執行 `Push(current)`。有頂端時才會比對。查看時頂端仍留在堆疊中，配對成功才用 `Pop()` 移除它，再用 `continue` 略過本輪的 `Push(current)`，讓目前字元也一起被移除。
+
+也可以先確認 `Count`，再用 `Peek()` 取得頂端。同樣靠 `&&` 短路，空堆疊時不會呼叫會拋出例外的 `Peek()`。
+
+```csharp
+if (remaining.Count > 0 && AreConsecutive(remaining.Peek(), current))
+{
+    remaining.Pop();
+    continue;
+}
+```
+
+兩種寫法每次檢查並取值都是 `O(1)`，整題時間都是 `O(n)`。實際耗時的差異需要量測。
 
 ### ASCII 範例演示
 
@@ -160,7 +206,7 @@ ToArray() -> [] -> Array.Reverse -> [] -> ""
 
 **環狀相鄰與輸出順序　`zadb` → `db`**
 
-`a` 讀入時會和頂端的 `z` 配對。之後 `d` 先推入、`b` 後推入，因此堆疊頂端為 `b`。直接取出的陣列順序是 `bd`，反轉後才得到 `db`。
+`a` 讀入時會和頂端的 `z` 配對。之後 `d` 先推入、`b` 後推入，因此堆疊頂端為 `b`。`ToArray()` 從頂端往底端複製，所以先取到 `b`，再取到 `d`。`Array.Reverse(result)` 原地反轉陣列，讓 `new string(result)` 依原順序建立字串。
 
 ```text
 Read   Before   TryPeek   Action                 After
@@ -171,6 +217,8 @@ Read   Before   TryPeek   Action                 After
 
 ToArray() -> [b, d] -> Array.Reverse -> [d, b] -> "db"
 ```
+
+漏掉 `Array.Reverse(result)` 時，`zadb` 會回傳 `"bd"`，正確答案是 `"db"`。`abc` 的結果只有一個字元，`adcb` 的結果是空字串，反轉前後都一樣，所以這兩個範例驗不出這個錯誤。`zadb` 同時驗證 `za` 的環狀相鄰和剩餘字元的輸出順序。
 
 ## 複雜度與實作比較
 
