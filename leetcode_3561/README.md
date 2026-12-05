@@ -15,7 +15,31 @@
 
 直接照題意操作時，每移除一對字元，原本被隔開的左右兩側就可能接出新的一對。例如 `adcb` 移除 `dc` 後，`a` 和 `b` 才首次在字串中相鄰。由左往右掃描時，只要保留已讀字元中尚未移除的部分，就能在讀到 `b` 時立即與最後留下的 `a` 比較。
 
-兩種實作都用 `AreConsecutive` 判斷字母是否相鄰。對兩個小寫字母做減法並取絕對值，差值為 `1` 代表一般相鄰，例如 `ab` 和 `ba`，差值為 `25` 代表環狀字母表首尾相鄰，例如 `az` 和 `za`。取絕對值後，兩個字元的先後順序不影響結果。
+### `AreConsecutive` 如何算出字母的距離
+
+兩種實作都用這個方法判斷兩個小寫英文字母是否在環狀字母表中相鄰。
+
+```csharp
+private static bool AreConsecutive(char first, char second)
+{
+    int difference = Math.Abs(first - second);
+    // 差 1 代表一般相鄰，差 25 則代表環狀字母表首尾的 a 和 z。
+    return difference == 1 || difference == 25;
+}
+```
+
+在 C# 裡，`char` 相減時，兩個運算元會**自動轉成 `int`**。所以 `first - second` 等同於 `(int)first - (int)second`。例如 `'c' - 'd'` 是 `99 - 100`，結果為 `-1`。交換順序會得到 `1`，經過 `Math.Abs` 取絕對值後，兩者的距離都是 `1`。
+
+`char - 'a'` 也用到了同樣的轉換，它把字母換成從 `0` 開始的索引，例如 `'a' - 'a'` 是 `0`，`'c' - 'a'` 是 `2`，`'z' - 'a'` 是 `25`。兩個字元各自減去相同的基準值，再相減，距離會保持相同。
+
+| 算法 | 以 `c` 和 `d` 為例 | 絕對差 |
+| --- | --- | ---: |
+| 直接用字元值相減 | `99 - 100` | `1` |
+| 先減 `'a'` 取得索引，再相減 | `2 - 3` | `1` |
+
+- 差 `1` 是一般相鄰，例如 `ab` 或 `ba`。
+- 差 `25` 是環狀首尾相鄰，例如 `az` 或 `za`。兩個字元的值分別是 `97` 和 `122`，不論順序，絕對差都是 `25`。
+- 其他差值都不能配對，例如 `ac` 的差是 `2`，`aa` 的差是 `0`。
 
 ### 為什麼符合最左優先
 
@@ -27,11 +51,34 @@
 
 ## 解法一：用 `StringBuilder` 模擬堆疊
 
-`ResultingString` 用 `StringBuilder` 儲存尚未移除的字元。字元從左到右的順序就是堆疊底端到頂端的順序。容量預先設為 `s.Length`，足以容納原字串的全部字元。
+`ResultingString` 用 `StringBuilder` 儲存已讀且尚未移除的字元。字元從左到右的順序就是堆疊底端到頂端的順序。
 
-1. 堆疊有字元時，以 `remaining[remaining.Length - 1]` 取得頂端。若頂端與目前字元可以配對，執行 `remaining.Length--` 移除頂端，並略過目前字元。
-2. 堆疊為空或兩個字元無法配對時，用 `Append` 把目前字元加入尾端。
-3. 讀完後，直接呼叫 `ToString()` 依原順序回傳剩下的字元。
+```csharp
+public string ResultingString(string s)
+{
+    StringBuilder remaining = new StringBuilder(s.Length);
+    foreach (char current in s)
+    {
+        // 已處理的前綴沒有可移除的字元對，新字元只能和堆疊頂端形成新的配對。
+        if (remaining.Length > 0 && AreConsecutive(remaining[remaining.Length - 1], current))
+        {
+            // 彈出堆疊頂端並略過目前字元，下一個字元會和新的頂端比較。
+            remaining.Length--;
+            continue;
+        }
+
+        remaining.Append(current);
+    }
+
+    return remaining.ToString();
+}
+```
+
+1. **建立空的 `remaining`。** `new StringBuilder(s.Length)` 預先配置可容納全部輸入字元的空間。剛建立時，裡面還沒有字元，所以 `remaining.Length` 是 `0`。
+2. **從 `s` 讀取下一個字元。** `foreach` 的 `current` 是這一輪剛從原字串讀到的字元，此時還沒有加進 `remaining`。
+3. **先確認堆疊有字元，再比對尾端。** `&&` 會短路，如果 `remaining.Length > 0` 為假，右邊就不會存取索引。有字元時，`remaining[remaining.Length - 1]` 會取得最後一個字元，例如 `remaining` 是 `"ad"` 時，長度是 `2`，尾端字元 `'d'` 的索引是 `1`。
+4. **能配對時，移除兩個字元。** `remaining.Length--` 截掉已存進去的尾端字元，`continue` 則跳過下方的 `Append(current)` 並進入下一輪。因此尾端字元被移除，`current` 也被略過。
+5. **堆疊為空或無法配對時，保留 `current`。** `Append(current)` 把它加到尾端，供下一輪比較。讀完所有字元後，`ToString()` 依原順序回傳剩餘字元，若全部移除就回傳 `""`。
 
 ### ASCII 範例演示
 
@@ -63,6 +110,12 @@ Read   Before   Action             After   Unread
 
 adcb -> a[dc]b -> ab -> [ab] -> ""
 ```
+
+**連鎖移除為什麼只需要外層 `foreach`？**
+
+讀到 `c` 並移除 `dc` 的當下，`remaining` 是 `"a"`，未讀部分是 `"b"`。兩段接起來就是題目中的目前字串 `"ab"`。外層 `foreach` 下一輪讀到 `b`，才會用新的尾端 `a` 消除這一對。
+
+如果直接修改整個字串，每次刪除後都可以用 `while` 繼續尋找當前最靠左的配對。在堆疊寫法中，每輪的 `current` 最多只會參與一次移除。例如 `bdc` 會先保留 `b` 和 `d`，接著移除 `dc`，正確結果是 `"b"`。如果在同一輪用內層 `while` 拿已消除的 `c` 跟新的尾端 `b` 比較，就會因為 `bc` 相鄰而誤刪 `b`。
 
 **範例 3　`zadb` → `db`**
 
