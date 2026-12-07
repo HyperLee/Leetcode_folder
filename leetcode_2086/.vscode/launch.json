@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug leetcode_2086",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build leetcode_2086",
+      "program": "${workspaceFolder}/leetcode_2086/bin/Debug/net11.0/leetcode_2086.dll",
+      "cwd": "${workspaceFolder}/leetcode_2086",
+      "console": "integratedTerminal"
+    }
+  ]
+}
