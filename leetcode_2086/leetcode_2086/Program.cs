@@ -5,38 +5,102 @@ class Program
     /// <summary>
     /// 2086. Minimum Number of Food Buckets to Feed the Hamsters
     /// https://leetcode.com/problems/minimum-number-of-food-buckets-to-feed-the-hamsters/description/
-    /// <para><b>English</b></para>
-    /// <para>You are given a <b>0-indexed</b> string <c>hamsters</c> where <c>hamsters[i]</c> is either:</para>
-    /// <list type="bullet">
-    /// <item><description><c>'H'</c> indicating that there is a hamster at index <c>i</c>, or</description></item>
-    /// <item><description><c>'.'</c> indicating that index <c>i</c> is empty.</description></item>
-    /// </list>
-    /// <para>
+    ///
+    /// You are given a 0-indexed string hamsters where hamsters[i] is either:
+    ///
+    /// 'H' indicating that there is a hamster at index i, or
+    /// '.' indicating that index i is empty.
+    ///
     /// You will add some number of food buckets at the empty indices in order to feed the hamsters.
     /// A hamster can be fed if there is at least one food bucket to its left or to its right.
-    /// More formally, a hamster at index <c>i</c> can be fed if you place a food bucket at index <c>i - 1</c> <b>and/or</b> at index <c>i + 1</c>.
-    /// </para>
-    /// <para>
-    /// Return the minimum number of food buckets you should <b>place at empty indices</b> to feed all the hamsters or <c>-1</c> if it is impossible to feed all of them.
-    /// </para>
-    /// <para><b>繁體中文</b></para>
-    /// <para>給定一個<b>索引從 0 開始</b>的字串 <c>hamsters</c>，其中 <c>hamsters[i]</c> 為下列其中一種：</para>
-    /// <list type="bullet">
-    /// <item><description><c>'H'</c> 表示索引 <c>i</c> 的位置有一隻倉鼠。</description></item>
-    /// <item><description><c>'.'</c> 表示索引 <c>i</c> 的位置是空的。</description></item>
-    /// </list>
-    /// <para>
+    /// More formally, a hamster at index i can be fed if you place a food bucket at index i - 1 and/or at index i + 1.
+    ///
+    /// Return the minimum number of food buckets you should place at empty indices to feed all the hamsters or -1 if it is impossible to feed all of them.
+    ///
+    /// 繁體中文
+    /// 給定一個索引從 0 開始的字串 hamsters，其中 hamsters[i] 為下列其中一種：
+    ///
+    /// 'H' 表示索引 i 的位置有一隻倉鼠。
+    /// '.' 表示索引 i 的位置是空的。
     /// 你會在空位放置若干個食物桶，用來餵食倉鼠。
     /// 只要一隻倉鼠的左側或右側相鄰位置至少有一個食物桶，牠就能吃到食物。
-    /// 具體來說，對於索引 <c>i</c> 的倉鼠，只要在索引 <c>i - 1</c> 或 <c>i + 1</c> 放置食物桶，或兩邊都放，牠就能吃到食物。
-    /// </para>
-    /// <para>
-    /// 回傳為了餵食所有倉鼠，必須<b>放在空位上</b>的最少食物桶數量。如果無法餵食所有倉鼠，回傳 <c>-1</c>。
-    /// </para>
+    /// 具體來說，對於索引 i 的倉鼠，只要在索引 i - 1 或 i + 1 放置食物桶，或兩邊都放，牠就能吃到食物。
+    ///
+    /// 回傳為了餵食所有倉鼠，必須放在空位上的最少食物桶數量。如果無法餵食所有倉鼠，回傳 -1。
+    ///
     /// </summary>
-    /// <param name="args"></param>
-    static void Main(string[] args)
+    /// <remarks>
+    /// 執行固定的官方範例和邊界案例，比對貪婪解法的實際桶數與預期值，
+    /// 並列印每筆結果和通過筆數。
+    /// </remarks>
+    /// <returns>全部通過時回傳 0，有任一案例失敗時回傳 1。</returns>
+    static int Main()
     {
-        Console.WriteLine("Hello, World!");
+        (string Hamsters, int Expected)[] cases =
+        [
+            ("H..H", 2),
+            (".H.H.", 1),
+            (".HHH.", -1),
+            ("H", -1),
+            (".", 0),
+            ("HH", -1),
+            ("H.", 1),
+            (".H", 1),
+            (".HH.", 2),
+            ("H.H.H", 2),
+        ];
+
+        Program solution = new();
+        int passed = 0;
+        foreach ((string hamsters, int expected) in cases)
+        {
+            int actual = solution.MinimumBuckets(hamsters);
+            bool matches = actual == expected;
+            if (matches)
+            {
+                passed++;
+            }
+
+            string status = matches ? "PASS" : "FAIL";
+            Console.WriteLine($"{status} {hamsters} | 預期 {expected} | 實際 {actual}");
+        }
+
+        Console.WriteLine($"通過 {passed}/{cases.Length} 筆測試");
+        return passed == cases.Length ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 由左往右掃描倉鼠，優先在右側空位放桶。若桶右側也有倉鼠，兩隻即可共用。
+    /// 輸入為只含 <c>H</c> 和 <c>.</c> 的字串，結果為餵飽所有倉鼠的最少桶數，無解時為 -1。
+    /// </summary>
+    /// <param name="hamsters">長度介於 1 到 100,000 的字串，<c>H</c> 代表倉鼠，<c>.</c> 代表空位。</param>
+    /// <returns>最少食物桶數，沒有倉鼠時回傳 0，無法餵飽所有倉鼠時回傳 -1。</returns>
+    public int MinimumBuckets(string hamsters)
+    {
+        int n = hamsters.Length;
+        int res = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (hamsters[i] == 'H')
+            {
+                if (i + 1 < n && hamsters[i + 1] == '.')
+                {
+                    res++;
+                    // i + 1 放桶後，i + 2 的倉鼠也能共用。加上迴圈的 i++，下一輪從 i + 3 開始。
+                    i += 2;
+                }
+                else if (i - 1 >= 0 && hamsters[i - 1] == '.')
+                {
+                    // 右側無法放桶，改用左側空位。這個桶照顧不到右方尚未掃描的倉鼠。
+                    res++;
+                }
+                else
+                {
+                    // 目前的倉鼠仍未被餵食，且左右相鄰位置都無法放桶。
+                    return -1;
+                }
+            }
+        }
+        return res;
     }
 }
