@@ -30,7 +30,7 @@ class Program
     ///
     /// </summary>
     /// <remarks>
-    /// 執行固定的官方範例和邊界案例，比對貪婪解法的實際桶數與預期值，
+    /// 執行固定的官方範例和邊界案例，比對兩種解法的實際桶數與預期值，
     /// 並列印每筆結果和通過筆數。
     /// </remarks>
     /// <returns>全部通過時回傳 0，有任一案例失敗時回傳 1。</returns>
@@ -48,25 +48,30 @@ class Program
             (".H", 1),
             (".HH.", 2),
             ("H.H.H", 2),
+            ("H.H.H.H", 2),
+            ("HH.", -1),
+            (".HH", -1),
+            ("....", 0),
         ];
 
         Program solution = new();
         int passed = 0;
         foreach ((string hamsters, int expected) in cases)
         {
-            int actual = solution.MinimumBuckets(hamsters);
-            bool matches = actual == expected;
-            if (matches)
-            {
-                passed++;
-            }
+            int greedy = solution.MinimumBuckets(hamsters);
+            int counting = solution.MinimumBucketsByCounting(hamsters);
+            bool greedyMatches = greedy == expected;
+            bool countingMatches = counting == expected;
+            passed += greedyMatches ? 1 : 0;
+            passed += countingMatches ? 1 : 0;
 
-            string status = matches ? "PASS" : "FAIL";
-            Console.WriteLine($"{status} {hamsters} | 預期 {expected} | 實際 {actual}");
+            string status = greedyMatches && countingMatches ? "PASS" : "FAIL";
+            Console.WriteLine($"{status} {hamsters} | 預期 {expected} | 解法一 {greedy} | 解法二 {counting}");
         }
 
-        Console.WriteLine($"通過 {passed}/{cases.Length} 筆測試");
-        return passed == cases.Length ? 0 : 1;
+        int total = cases.Length * 2;
+        Console.WriteLine($"通過 {passed}/{total} 次結果比對（{cases.Length} 筆案例）");
+        return passed == total ? 0 : 1;
     }
 
     /// <summary>
@@ -102,5 +107,45 @@ class Program
             }
         }
         return res;
+    }
+
+    /// <summary>
+    /// 確認每隻倉鼠都有可放桶的鄰位，再用倉鼠總數扣除不重疊的 H.H 配對數。
+    /// </summary>
+    /// <param name="hamsters">只含 <c>H</c> 和 <c>.</c> 的字串。</param>
+    /// <returns>最少食物桶數，無法餵飽所有倉鼠時回傳 -1。</returns>
+    public int MinimumBucketsByCounting(string hamsters)
+    {
+        int length = hamsters.Length;
+        int buckets = 0;
+
+        for (int i = 0; i < length; i++)
+        {
+            if (hamsters[i] != 'H')
+            {
+                continue;
+            }
+
+            bool leftBlocked = i == 0 || hamsters[i - 1] == 'H';
+            bool rightBlocked = i == length - 1 || hamsters[i + 1] == 'H';
+            if (leftBlocked && rightBlocked)
+            {
+                return -1;
+            }
+
+            buckets++;
+        }
+
+        for (int i = 0; i + 2 < length; i++)
+        {
+            if (hamsters[i] == 'H' && hamsters[i + 1] == '.' && hamsters[i + 2] == 'H')
+            {
+                buckets--;
+                // 下一輪從 i + 3 開始，讓這一組的兩隻倉鼠只計入一次。
+                i += 2;
+            }
+        }
+
+        return buckets;
     }
 }
