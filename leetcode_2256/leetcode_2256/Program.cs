@@ -7,38 +7,38 @@ class Program
     /// https://leetcode.com/problems/minimum-average-difference/description/
     /// 2256. 最小平均差
     /// https://leetcode.cn/problems/minimum-average-difference/description/
-    /// <para>You are given a <b>0-indexed</b> integer array <c>nums</c> of length <c>n</c>.</para>
-    /// <para>
-    /// The <b>average difference</b> of the index <c>i</c> is the <b>absolute difference</b>
-    /// between the average of the <b>first</b> <c>i + 1</c> elements of <c>nums</c> and the
-    /// average of the <b>last</b> <c>n - i - 1</c> elements. Both averages should be
-    /// <b>rounded down</b> to the nearest integer.
-    /// </para>
-    /// <para>
-    /// Return <i>the index with the <b>minimum average difference</b></i>.
-    /// If there are multiple such indices, return the <b>smallest</b> one.
-    /// </para>
-    /// <para><b>Note:</b></para>
-    /// <list type="bullet">
-    /// <item><description>The <b>absolute difference</b> of two numbers is the absolute value of their difference.</description></item>
-    /// <item><description>The <b>average</b> of <c>n</c> elements is the <b>sum</b> of the <c>n</c> elements divided (<b>integer division</b>) by <c>n</c>.</description></item>
-    /// <item><description>The average of <c>0</c> elements is considered to be <c>0</c>.</description></item>
-    /// </list>
+    /// You are given a 0-indexed integer array nums of length n.
+    /// 
+    /// The average difference of the index i is the absolute difference
+    /// between the average of the first i + 1 elements of nums and the
+    /// average of the last n - i - 1 elements. Both averages should be
+    /// rounded down to the nearest integer.
+    /// 
+    /// 
+    /// Return the index with the minimum average difference.
+    /// If there are multiple such indices, return the smallest one.
+    /// 
+    /// Note:
+    /// 
+    /// The absolute difference of two numbers is the absolute value of their difference.
+    /// The average of n elements is the sum of the n elements divided (integer division) by n.
+    /// The average of 0 elements is considered to be 0.
+    /// 
     ///
-    /// <para><b>繁體中文</b></para>
-    /// <para>給定一個長度為 <c>n</c> 的整數陣列 <c>nums</c>，索引從 <c>0</c> 開始。</para>
-    /// <para>
-    /// 索引 <c>i</c> 的<b>平均差</b>，是 <c>nums</c> 的前 <c>i + 1</c> 個元素的平均值，
-    /// 與最後 <c>n - i - 1</c> 個元素的平均值之間的<b>絕對差</b>。
-    /// 兩個平均值都要<b>向下取整</b>。
-    /// </para>
-    /// <para>回傳<b>平均差最小</b>的索引。若有多個索引符合條件，回傳其中<b>最小</b>的索引。</para>
-    /// <para><b>注意事項</b></para>
-    /// <list type="bullet">
-    /// <item><description>兩個數的<b>絕對差</b>是兩數相減後取絕對值。</description></item>
-    /// <item><description><c>n</c> 個元素的<b>平均值</b>，是將這 <c>n</c> 個元素的<b>總和</b>除以 <c>n</c>，採用<b>整數除法</b>。</description></item>
-    /// <item><description><c>0</c> 個元素的平均值視為 <c>0</c>。</description></item>
-    /// </list>
+    /// 繁體中文
+    /// 給定一個長度為 n 的整數陣列 nums，索引從 0 開始。
+    /// 
+    /// 索引 i 的平均差，是 nums 的前 i + 1 個元素的平均值，
+    /// 與最後 n - i - 1 個元素的平均值之間的絕對差。
+    /// 兩個平均值都要向下取整。
+    /// 
+    /// 回傳平均差最小的索引。若有多個索引符合條件，回傳其中最小的索引。
+    /// 注意事項
+    /// 
+    /// 兩個數的絕對差是兩數相減後取絕對值。
+    /// n 個元素的平均值，是將這 n 個元素的總和除以 n，採用整數除法。
+    /// 0 個元素的平均值視為 0。
+    /// 
     /// </summary>
     /// <param name="args"></param>
     static void Main(string[] args)
