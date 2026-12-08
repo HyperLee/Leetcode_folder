@@ -41,7 +41,7 @@ class Program
     /// 
     /// </summary>
     /// <remarks>
-    /// 執行內建的整數陣列案例，比對最小平均差索引並輸出測試結果。
+    /// 以兩種解法執行同一組案例，比對各自回傳的最小平均差索引並輸出測試結果。
     /// 任一案例失敗時，結束碼為 1。
     /// </remarks>
     /// <param name="args"></param>
@@ -61,22 +61,32 @@ class Program
         ];
 
         Program solution = new Program();
-        int passed = 0;
-        foreach ((string name, int[] nums, int expected) in testCases)
-        {
-            int actual = solution.MinimumAverageDifference(nums);
-            bool matches = actual == expected;
-            if (matches)
-            {
-                passed++;
-            }
+        (string Name, Func<int[], int> Solve)[] solutions =
+        [
+            ("累加前綴和", solution.MinimumAverageDifference),
+            ("前綴和陣列", solution.MinimumAverageDifferenceWithPrefixArray)
+        ];
 
-            string status = matches ? "PASS" : "FAIL";
-            Console.WriteLine($"[{status}] {name}（預期 {expected}，實際 {actual}）");
+        int passed = 0;
+        foreach ((string solutionName, Func<int[], int> solve) in solutions)
+        {
+            foreach ((string caseName, int[] nums, int expected) in testCases)
+            {
+                int actual = solve(nums);
+                bool matches = actual == expected;
+                if (matches)
+                {
+                    passed++;
+                }
+
+                string status = matches ? "PASS" : "FAIL";
+                Console.WriteLine($"[{status}] {solutionName}｜{caseName}（預期 {expected}，實際 {actual}）");
+            }
         }
 
-        Console.WriteLine($"Passed {passed}/{testCases.Length} cases.");
-        Environment.ExitCode = passed == testCases.Length ? 0 : 1;
+        int totalChecks = solutions.Length * testCases.Length;
+        Console.WriteLine($"Passed {passed}/{totalChecks} checks.");
+        Environment.ExitCode = passed == totalChecks ? 0 : 1;
     }
 
     /// <summary>
@@ -108,6 +118,42 @@ class Program
             long difference = Math.Abs(leftAverage - rightAverage);
 
             // 從小到大掃描，只在平均差變小時更新，才能保留同分時最早的索引。
+            if (difference < minDifference)
+            {
+                minDifference = difference;
+                bestIndex = i;
+            }
+        }
+
+        return bestIndex;
+    }
+
+    /// <summary>
+    /// 建立前綴和陣列，再比對每個分界左右兩段的整數平均值。
+    /// </summary>
+    /// <param name="nums">長度為 1 至 100,000 的陣列，每個元素介於 0 至 100,000。</param>
+    /// <returns>平均差最小的索引。有多個最小值時回傳最小的索引。</returns>
+    public int MinimumAverageDifferenceWithPrefixArray(int[] nums)
+    {
+        int n = nums.Length;
+        long[] prefix = new long[n + 1];
+        for (int i = 0; i < n; i++)
+        {
+            prefix[i + 1] = prefix[i] + nums[i];
+        }
+
+        int bestIndex = 0;
+        long minDifference = long.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            int leftCount = i + 1;
+            int rightCount = n - leftCount;
+            long leftSum = prefix[leftCount];
+            long rightSum = prefix[n] - leftSum;
+            long leftAverage = leftSum / leftCount;
+            long rightAverage = rightCount == 0 ? 0 : rightSum / rightCount;
+            long difference = Math.Abs(leftAverage - rightAverage);
+
             if (difference < minDifference)
             {
                 minDifference = difference;
