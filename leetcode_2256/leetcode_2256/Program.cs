@@ -40,9 +40,81 @@ class Program
     /// 0 個元素的平均值視為 0。
     /// 
     /// </summary>
+    /// <remarks>
+    /// 執行內建的整數陣列案例，比對最小平均差索引並輸出測試結果。
+    /// 任一案例失敗時，結束碼為 1。
+    /// </remarks>
     /// <param name="args"></param>
     static void Main(string[] args)
     {
-        Console.WriteLine("Hello, World!");
+        int[] largeInput = new int[100_000];
+        Array.Fill(largeInput, 100_000, 0, 50_000);
+
+        (string Name, int[] Nums, int Expected)[] testCases =
+        [
+            ("官方範例 1", [2, 5, 3, 9, 5, 3], 3),
+            ("官方範例 2", [0], 0),
+            ("非零單元素", [7], 0),
+            ("同分時保留最早索引", [4, 4, 4], 0),
+            ("最後一個索引最佳", [0, 3], 1),
+            ("最大長度且總和超過 Int32", largeInput, 99_998)
+        ];
+
+        Program solution = new Program();
+        int passed = 0;
+        foreach ((string name, int[] nums, int expected) in testCases)
+        {
+            int actual = solution.MinimumAverageDifference(nums);
+            bool matches = actual == expected;
+            if (matches)
+            {
+                passed++;
+            }
+
+            string status = matches ? "PASS" : "FAIL";
+            Console.WriteLine($"[{status}] {name}（預期 {expected}，實際 {actual}）");
+        }
+
+        Console.WriteLine($"Passed {passed}/{testCases.Length} cases.");
+        Environment.ExitCode = passed == testCases.Length ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 先求陣列總和，再從左至右累加前綴和，據此算出各分界左右兩段的整數平均值。
+    /// 對符合題目限制的非空陣列，回傳平均差最小的零起算索引。若有同分，回傳最早的索引。
+    /// </summary>
+    /// <param name="nums">長度為 1 至 100,000 的陣列，每個元素介於 0 至 100,000。</param>
+    /// <returns>平均差最小的索引。有多個最小值時回傳最小的索引。</returns>
+    public int MinimumAverageDifference(int[] nums)
+    {
+        int bestIndex = 0;
+        long totalSum = 0;
+        foreach (int value in nums)
+        {
+            totalSum += value;
+        }
+
+        long prefixSum = 0;
+        long minDifference = long.MaxValue;
+        for (int i = 0; i < nums.Length; i++)
+        {
+            prefixSum += nums[i];
+            int leftCount = i + 1;
+            int rightCount = nums.Length - leftCount;
+            long leftAverage = prefixSum / leftCount;
+
+            // 右段總和可由總和扣掉目前的前綴和。右段為空時，平均值依題意為 0。
+            long rightAverage = rightCount == 0 ? 0 : (totalSum - prefixSum) / rightCount;
+            long difference = Math.Abs(leftAverage - rightAverage);
+
+            // 從小到大掃描，只在平均差變小時更新，才能保留同分時最早的索引。
+            if (difference < minDifference)
+            {
+                minDifference = difference;
+                bestIndex = i;
+            }
+        }
+
+        return bestIndex;
     }
 }
