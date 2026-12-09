@@ -13,8 +13,6 @@ Use the .NET 11 SDK and run these commands from the directory containing this gu
 - `dotnet format leetcode_2301/leetcode_2301.csproj --verify-no-changes` checks formatting against `.editorconfig`.
 - In VS Code, select **Debug leetcode_2301** and press F5 to build and launch with the debugger.
 
-The scaffold currently reports `MSB4025` because the opening `<Project>` tag is incomplete. Correct the tag to `<Project Sdk="Microsoft.NET.Sdk">` before running these commands.
-
 ## C# Style
 
 Follow `.editorconfig`. Use four spaces in C# and two in project XML and VS Code JSON. Prefer explicit local types, file-scoped namespaces, and opening braces on their own lines. Use PascalCase for types and methods and camelCase for parameters and locals. Preserve the bilingual problem statement when editing `Program.cs`.

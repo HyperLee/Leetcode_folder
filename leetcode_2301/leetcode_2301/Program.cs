@@ -32,7 +32,7 @@ class Program
     /// 
     /// 子字串是字串中由連續字元組成的非空序列。
     /// </summary>
-    /// <param name="argsCommand-line arguments passed to the program. 傳給程式的命令列引數。</param>
+    /// <param name="argsCommand-line arguments passed to the program. 傳給程式的命令列引數。"</param>
     static void Main(string[] args)
     {
         Console.WriteLine("Hello, World!");
