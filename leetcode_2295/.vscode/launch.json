@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug leetcode_2295",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build leetcode_2295",
+      "program": "${workspaceFolder}/leetcode_2295/bin/Debug/net11.0/leetcode_2295.dll",
+      "cwd": "${workspaceFolder}/leetcode_2295",
+      "console": "integratedTerminal"
+    }
+  ]
+}
