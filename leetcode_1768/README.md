@@ -57,53 +57,251 @@ C# 的 `string` 是不可變物件。若在迴圈中反覆使用 `result += char
 
 ## 解法一：共同長度後追加尾端
 
-### 設計說明
+### 1. 解題思路與出發點
 
-`MergeAlternately` 將問題拆成兩個階段：
+以 `word1 = "ab"`、`word2 = "pqrs"` 為例，先把兩個字串按索引對齊。每一欄都能取出一對字元嗎？
 
-1. 計算 `commonLength = Math.Min(m, n)`。
-2. 在索引 `0` 到 `commonLength - 1` 之間，每輪依序加入 `word1[i]` 與 `word2[i]`。
-3. 共同區段完成後，檢查哪一個字串較長。
-4. 將較長字串從 `commonLength` 開始的完整尾端一次加入 `StringBuilder`。
+```text
+索引       0   1  │  2   3
+word1      a   b  │
+word2      p   q  │  r   s
+                  │
+合併順序   ap  bq  │  rs
+```
 
-這種寫法把「可以成對交替的區段」與「只剩單一字串的區段」明確分開，適合用來理解題目的兩段式結構。
+前兩欄都有一對字元，可以先取上方、再取下方，得到 `"apbq"`。從索引 `2` 開始，只剩下方的 `"rs"`，直接接到尾端就得到 `"apbqrs"`。
 
-### 範例演示流程
+這條分界線把合併分成兩個階段。**先算出能交替幾輪，再從同一個位置接上剩餘字元。** 程式用 `commonLength` 記錄這個分界。
+
+### 2. 完整程式碼
+
+以下是 [Program.cs](leetcode_1768/Program.cs) 中的解法一，使用 `System.Text` 的 `StringBuilder`。
+
+```csharp
+public static string MergeAlternately(string word1, string word2)
+{
+    int n1 = word1.Length;
+    int n2 = word2.Length;
+    int commonLength = Math.Min(n1, n2);
+    StringBuilder result = new StringBuilder(n1 + n2);
+
+    // 在共同長度內，每一輪固定先放 word1，再放 word2，維持題目要求的交替順序。
+    for (int i = 0; i < commonLength; i++)
+    {
+        result.Append(word1[i]);
+        result.Append(word2[i]);
+    }
+
+    // 共同區段結束後，只會有其中一個字串仍有字元，直接附加其完整尾端。
+    if (n1 > commonLength)
+    {
+        result.Append(word1, commonLength, n1 - commonLength);
+    }
+
+    if (n2 > commonLength)
+    {
+        result.Append(word2, commonLength, n2 - commonLength);
+    }
+
+    return result.ToString();
+}
+```
+
+### 3. 取得兩個字串的長度
+
+程式中的 `n1`、`n2` 分別對應前文的 `m`、`n`。C# 字串索引從 `0` 開始，因此最後一個合法索引比長度小 1。
+
+| 字串 | 長度 | 合法索引 | 最後一個字元 |
+| --- | --- | --- | --- |
+| `word1 = "ab"` | `n1 = 2` | `0, 1` | `word1[1] = 'b'` |
+| `word2 = "pqrs"` | `n2 = 4` | `0, 1, 2, 3` | `word2[3] = 's'` |
+
+### 4. 為什麼使用 Math.Min？
+
+每一輪都會讀取 `word1[i]` 和 `word2[i]`，所以 `i` 必須同時滿足 `i < n1` 和 `i < n2`。只要取兩個長度的較小值，就能把這兩個條件合併成一個。
+
+```csharp
+int commonLength = Math.Min(n1, n2);
+```
+
+範例中 `Math.Min(2, 4) = 2`，可成對讀取的索引是 `0` 和 `1`。「共同」指兩邊都能讀取的索引範圍，即使 `'a'` 和 `'p'` 不同，也能配成一對。
+
+如果只把上限改成 `Math.Max(2, 4) = 4`，原迴圈就會在 `i = 2` 時讀取不存在的 `word1[2]`，拋出 `IndexOutOfRangeException`。這也解釋了解法二為何需要在每次讀取前分別檢查索引。
+
+### 5. 建立 StringBuilder
+
+```csharp
+StringBuilder result = new StringBuilder(n1 + n2);
+```
+
+每個輸入字元都會保留一次，所以可以預先配置 `2 + 4 = 6` 個字元的容量。**`Capacity` 表示目前可容納的字元數，`Length` 表示已經寫入的字元數。** 預留容量不會在結果中插入空白。
+
+| 時機 | `Capacity` | `Length` | 內容 |
+| --- | ---: | ---: | --- |
+| 剛建立 | 6 | 0 | `""` |
+| 加入第一對 | 6 | 2 | `"ap"` |
+| 加入第二對 | 6 | 4 | `"apbq"` |
+| 補完尾端 | 6 | 6 | `"apbqrs"` |
+
+### 6. 第一階段：交替合併共同區段
+
+```csharp
+for (int i = 0; i < commonLength; i++)
+{
+    result.Append(word1[i]);
+    result.Append(word2[i]);
+}
+```
+
+每輪開始時，兩個字串都剛好用掉 `i` 個字元，所以下一個要讀取的位置都是 `i`。先執行第一行 `Append` 再執行第二行，就能保證每一對都從 `word1` 開始。
+
+| `i` | 條件 | 加入 `word1[i]` 後 | 加入 `word2[i]` 後 |
+| ---: | --- | --- | --- |
+| 0 | `0 < 2` 成立 | `"a"` | `"ap"` |
+| 1 | `1 < 2` 成立 | `"apb"` | `"apbq"` |
+| 2 | `2 < 2` 不成立 | 離開迴圈 | 保留 `"apbq"` |
+
+最後一對的索引是 `commonLength - 1`。若寫成 `i <= commonLength`，就會多跑一輪，嘗試讀取 `word1[2]`。
+
+迴圈結束後，每個字串都已用掉 `commonLength` 個字元，結果長度是 `2 * commonLength`。此時結果已寫入 **4** 個字元，但讀取 `word2` 要從索引 **2** 繼續，因為前面只有兩個字元來自 `word2`。
+
+### 7. 第二階段：補上較長字串的剩餘字元
+
+用各字串的總長度減去已使用的數量，就能知道還剩多少。當 `n1 > commonLength` 時，第一個字串還有剩餘字元。第二個字串也用相同方式判斷。
+
+| 情況 | `commonLength` | 第一個 `if` | 第二個 `if` | 動作 |
+| --- | ---: | --- | --- | --- |
+| 等長 | 3 | `3 > 3` 為假 | `3 > 3` 為假 | 都跳過 |
+| `word1` 較長 | 2 | `4 > 2` 為真 | `2 > 2` 為假 | 補上 `word1` 的尾端 |
+| `word2` 較長 | 2 | `2 > 2` 為假 | `4 > 2` 為真 | 補上 `word2` 的尾端 |
+
+因為 `commonLength` 取兩者的最小值，至少有一個長度等於它，所以**兩個 `if` 最多只會有一個成立**。第二個條件也可以寫成 `else if`。
+
+若其中一個字串為空，`commonLength = 0`，迴圈會直接跳過，另一個字串從索引 `0` 起整段加入。這也解釋了專案額外的空字串測試。
+
+### 8. 深入理解 Append 的三個參數
+
+```csharp
+result.Append(word2, commonLength, n2 - commonLength);
+```
+
+這裡使用 `Append(value, startIndex, count)`。把範例的數值代入，就能看出每個參數的用途。
+
+| 參數 | 程式中的值 | 代入後 | 意義 |
+| --- | --- | --- | --- |
+| `value` | `word2` | `"pqrs"` | 從哪個字串讀取 |
+| `startIndex` | `commonLength` | `2` | 第一個尚未使用的索引 |
+| `count` | `n2 - commonLength` | `4 - 2 = 2` | 還要讀取幾個字元 |
+
+`Append("pqrs", 2, 2)` 會讀取索引 `2` 和 `3`，把 `"rs"` 加到 `"apbq"` 後面。這裡兩個數字剛好相同，換個更長的字串就能看出差別。
+
+```text
+word1 = "ab"     word2 = "pqrstuv"
+
+索引       0   1  │  2   3   4   5   6
+word2      p   q  │  r   s   t   u   v
+                     ↑               ↑
+                  起點 2          最後索引 6
+```
+
+此時 `Append("pqrstuv", 2, 5)` 從索引 `2` 開始，讀取 `7 - 2 = 5` 個字元。**第三個參數是數量**，最後讀到的索引是 `2 + 5 - 1 = 6`。結果為 `"apbq" + "rstuv" = "apbqrstuv"`。
+
+以下三種寫法都能追加同一段尾端，實作採用第一種。
+
+| 寫法 | 如何取得尾端 |
+| --- | --- |
+| `result.Append(word2, commonLength, n2 - commonLength)` | 直接從來源字串複製指定區段，無須建立中間子字串 |
+| `result.Append(word2.Substring(commonLength))` | 先取得從起點到結尾的子字串，再追加 |
+| `result.Append(word2[commonLength..])` | 用範圍語法取得子字串，再追加 |
+
+### 9. 回傳合併結果
+
+`result` 是可修改的 `StringBuilder`，方法宣告的回傳型別則是 `string`。`return result.ToString();` 會將累積的內容複製到結果字串中，兩個輸入字串都維持原樣。
+
+### 10. 完整追蹤三個官方範例
+
 
 #### 範例 1：`word1 = "abc"`、`word2 = "pqr"`
 
-`commonLength = 3`，兩字串沒有剩餘尾端。
-
-| 索引 `i` | 加入內容 | 累積結果 |
-| ---: | --- | --- |
-| 0 | `a`、`p` | `ap` |
-| 1 | `b`、`q` | `apbq` |
-| 2 | `c`、`r` | `apbqcr` |
+| 步驟 | 條件與動作 | 累積結果 |
+| --- | --- | --- |
+| 初始化 | `n1 = 3`、`n2 = 3`、`commonLength = 3` | `""` |
+| `i = 0` | `0 < 3` 成立，加入 `a`、`p` | `"ap"` |
+| `i = 1` | `1 < 3` 成立，加入 `b`、`q` | `"apbq"` |
+| `i = 2` | `2 < 3` 成立，加入 `c`、`r` | `"apbqcr"` |
+| `i = 3` | `3 < 3` 不成立，離開迴圈 | `"apbqcr"` |
+| 檢查 `word1` | `3 > 3` 不成立，跳過 | `"apbqcr"` |
+| 檢查 `word2` | `3 > 3` 不成立，跳過 | `"apbqcr"` |
+| 回傳 | `result.ToString()` | `"apbqcr"` |
 
 #### 範例 2：`word1 = "ab"`、`word2 = "pqrs"`
 
-`commonLength = 2`，先完成兩輪交替，再補上 `word2[2..]`。
-
-| 階段 | 加入內容 | 累積結果 |
+| 步驟 | 條件與動作 | 累積結果 |
 | --- | --- | --- |
-| 共同索引 0 | `a`、`p` | `ap` |
-| 共同索引 1 | `b`、`q` | `apbq` |
-| 追加 `word2` 尾端 | `rs` | `apbqrs` |
+| 初始化 | `n1 = 2`、`n2 = 4`、`commonLength = 2` | `""` |
+| `i = 0` | `0 < 2` 成立，加入 `a`、`p` | `"ap"` |
+| `i = 1` | `1 < 2` 成立，加入 `b`、`q` | `"apbq"` |
+| `i = 2` | `2 < 2` 不成立，離開迴圈 | `"apbq"` |
+| 檢查 `word1` | `2 > 2` 不成立，跳過 | `"apbq"` |
+| 檢查 `word2` | `4 > 2` 成立，執行 `Append("pqrs", 2, 2)` 補上 `"rs"` | `"apbqrs"` |
+| 回傳 | `result.ToString()` | `"apbqrs"` |
 
 #### 範例 3：`word1 = "abcd"`、`word2 = "pq"`
 
-`commonLength = 2`，先完成兩輪交替，再補上 `word1[2..]`。
-
-| 階段 | 加入內容 | 累積結果 |
+| 步驟 | 條件與動作 | 累積結果 |
 | --- | --- | --- |
-| 共同索引 0 | `a`、`p` | `ap` |
-| 共同索引 1 | `b`、`q` | `apbq` |
-| 追加 `word1` 尾端 | `cd` | `apbqcd` |
+| 初始化 | `n1 = 4`、`n2 = 2`、`commonLength = 2` | `""` |
+| `i = 0` | `0 < 2` 成立，加入 `a`、`p` | `"ap"` |
+| `i = 1` | `1 < 2` 成立，加入 `b`、`q` | `"apbq"` |
+| `i = 2` | `2 < 2` 不成立，離開迴圈 | `"apbq"` |
+| 檢查 `word1` | `4 > 2` 成立，執行 `Append("abcd", 2, 2)` 補上 `"cd"` | `"apbqcd"` |
+| 檢查 `word2` | `2 > 2` 不成立，跳過 | `"apbqcd"` |
+| 回傳 | `result.ToString()` | `"apbqcd"` |
 
-### 複雜度
+### 11. 時間與空間複雜度
 
-- 時間複雜度：`O(m + n)`，每個字元只會被加入結果一次。
-- 空間複雜度：`O(m + n)`，用於儲存回傳結果；不計回傳結果本身時，額外狀態為 `O(1)`。
+設 `m = n1`、`n = n2`、`k = min(m, n)`。前面交替加入 `k` 對字元，後面要補的數量等於兩個字串的長度差。
+
+```text
+加入的字元總數 = 2 × k + |m - n|
+               = 2 × min(m, n) + |m - n|
+               = m + n
+```
+
+即使只呼叫一次 `Append` 來補尾端，複製時間仍隨尾端長度增加。最後 `ToString()` 再複製 `m + n` 個字元，總時間仍為 **O(m + n)**。
+
+| 空間用途 | 複雜度 |
+| --- | --- |
+| 長度與索引變數 | `O(1)` |
+| `StringBuilder` 緩衝區 | `O(m + n)` |
+| 回傳的字串 | `O(m + n)` |
+
+整體空間為 **O(m + n)**。即使排除回傳字串，仍需計入 `StringBuilder` 的緩衝區，因此輔助空間也是 **O(m + n)**。
+
+### 12. 解法流程圖與核心觀念總結
+
+```mermaid
+flowchart TD
+    A["取得 n1、n2，建立容量為 n1 + n2 的 StringBuilder"] --> B["k = min(n1, n2)，i = 0"]
+    B --> C{"i < k？"}
+    C -->|是| D["先加入 word1[i]，再加入 word2[i]，i 加 1"]
+    D --> C
+    C -->|否| E{"n1 > k？"}
+    E -->|是| F["從 word1 的索引 k 追加 n1 - k 個字元"]
+    E -->|否| G{"n2 > k？"}
+    F --> G
+    G -->|是| H["從 word2 的索引 k 追加 n2 - k 個字元"]
+    G -->|否| I["回傳 result.ToString()"]
+    H --> I
+```
+
+圖中的 `k` 就是 `commonLength`。同一個數值在合併過程中有三個用途。
+
+| 要回答的問題 | 答案 |
+| --- | --- |
+| 可以交替幾輪？ | `k = Math.Min(n1, n2)` 輪 |
+| 交替完成後，每個字串用掉幾個字元？ | 各用掉 `k` 個，合計 `2 * k` 個 |
+| 較長字串的尾端從哪裡開始、要取幾個？ | 從索引 `k` 開始，取 `該字串長度 - k` 個 |
 
 ## 解法二：雙指標單一迴圈
 
@@ -155,7 +353,7 @@ C# 的 `string` 是不可變物件。若在迴圈中反覆使用 `result += char
 ### 複雜度
 
 - 時間複雜度：`O(m + n)`；雖然迴圈次數是 `max(m, n)`，每輪最多處理兩個字元，總處理量仍與輸入總長度成正比。
-- 空間複雜度：`O(m + n)`，用於儲存回傳結果；不計回傳結果本身時，額外狀態為 `O(1)`。
+- 空間複雜度：`O(m + n)`，即使排除回傳字串，`StringBuilder` 的緩衝區仍需 `O(m + n)` 輔助空間。只有長度與索引變數占用 `O(1)` 空間。
 
 ## 兩種解法比較
 
