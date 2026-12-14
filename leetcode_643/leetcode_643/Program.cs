@@ -13,34 +13,46 @@ internal static class Program
     /// </summary>
     private static void Main()
     {
-        List<CaseResult> cases =
-        [
-            RunAverageCase("Official example", "nums = [1, 12, -5, -6, 50, 3], k = 4", 12.75, [1, 12, -5, -6, 50, 3], 4),
-            RunAverageCase("Minimum valid input", "nums = [5], k = 1", 5, [5], 1),
-            RunAverageCase("k = 1 regression", "nums = [-1, -2], k = 1", -1, [-1, -2], 1),
-            RunAverageCase("All negative values", "nums = [-8, -6, -7], k = 2", -6.5, [-8, -6, -7], 2),
-            RunAverageCase("k equals n", "nums = [7, -3, 10], k = 3", 14d / 3d, [7, -3, 10], 3),
-            RunAverageCase("Last window wins", "nums = [0, 4, 0, 3, 2], k = 2", 2.5, [0, 4, 0, 3, 2], 2),
-            RunUpperBoundCase(),
-            RunInputUnchangedCase()
-        ];
+        Func<int[], int, double>[] solutions = [FindMaxAverage, FindMaxAverage2, FindMaxAverage3];
+        int passedCount = 0;
+        int totalCount = 0;
 
-        foreach (CaseResult caseResult in cases)
+        foreach (var solve in solutions)
         {
-            Console.WriteLine($"Case: {caseResult.Name}");
-            Console.WriteLine($"Input: {caseResult.Input}");
-            Console.WriteLine($"Expected: {caseResult.Expected}");
-            Console.WriteLine($"Actual: {caseResult.Actual}");
-            Console.WriteLine(caseResult.Passed ? "PASS" : "FAIL");
+            Console.WriteLine($"Solution: {solve.Method.Name}");
+            CaseResult[] cases =
+            [
+                RunAverageCase(solve, "Official example", 12.75, [1, 12, -5, -6, 50, 3], 4),
+                RunAverageCase(solve, "Minimum valid input", 5, [5], 1),
+                RunAverageCase(solve, "k = 1 regression", -1, [-2, -1], 1),
+                RunAverageCase(solve, "All negative values", -6.5, [-8, -6, -7], 2),
+                RunAverageCase(solve, "k equals n", 14d / 3d, [7, -3, 10], 3),
+                RunAverageCase(solve, "Last window wins", 2.5, [0, 4, 0, 3, 2], 2),
+                RunAverageCase(solve, "First window wins", 7, [9, 5, 1], 2),
+                RunAverageCase(solve, "All zeros", 0, [0, 0, 0], 2),
+                RunUpperBoundCase(solve),
+                RunInputUnchangedCase(solve)
+            ];
+
+            foreach (CaseResult caseResult in cases)
+            {
+                Console.WriteLine($"Case: {caseResult.Name}");
+                Console.WriteLine($"Input: {caseResult.Input}");
+                Console.WriteLine($"Expected: {caseResult.Expected}");
+                Console.WriteLine($"Actual: {caseResult.Actual}");
+                Console.WriteLine(caseResult.Passed ? "PASS" : "FAIL");
+            }
+
+            passedCount += cases.Count(result => result.Passed);
+            totalCount += cases.Length;
         }
 
-        int passedCount = cases.Count(caseResult => caseResult.Passed);
-        Console.WriteLine($"Summary: {passedCount}/{cases.Count} checks passed.");
-        Environment.ExitCode = passedCount == cases.Count ? 0 : 1;
+        Console.WriteLine($"Summary: {passedCount}/{totalCount} checks passed.");
+        Environment.ExitCode = passedCount == totalCount ? 0 : 1;
     }
 
     /// <summary>
-    /// 以固定長度滑動視窗維護每個候選區間的總和；nums 與 k 必須符合題目定義的有效輸入，回傳最大總和除以 k 的雙精度平均值，且不修改 nums 或輸出主控台訊息。
+    /// 解法一：先建立第一個長度為 k 的視窗，再逐步右移，回傳最大平均值。
     /// </summary>
     public static double FindMaxAverage(int[] nums, int k)
     {
@@ -63,29 +75,86 @@ internal static class Program
         return (double)maxSum / k;
     }
 
-    private static CaseResult RunAverageCase(string name, string input, double expected, int[] nums, int k)
+    /// <summary>
+    /// 解法二：用前綴和相減取得每個長度為 k 的區間總和，回傳最大平均值。
+    /// </summary>
+    public static double FindMaxAverage2(int[] nums, int k)
     {
-        double actual = FindMaxAverage(nums, k);
+        int n = nums.Length;
+        int[] prefix = new int[n + 1];
+
+        // prefix[i] 代表前 i 個元素的總和，prefix[0] 為 0。
+        for (int i = 0; i < n; i++)
+        {
+            prefix[i + 1] = prefix[i] + nums[i];
+        }
+
+        int maxSum = prefix[k];
+
+        // i 是區間的右邊界（不含），最後一個區間的右邊界為 n。
+        for (int i = k + 1; i <= n; i++)
+        {
+            int currentSum = prefix[i] - prefix[i - k];
+            maxSum = Math.Max(maxSum, currentSum);
+        }
+
+        return (double)maxSum / k;
+    }
+
+    /// <summary>
+    /// 解法三：在單一迴圈內維護固定長度視窗，只比較完整視窗並回傳最大平均值。
+    /// </summary>
+    public static double FindMaxAverage3(int[] nums, int k)
+    {
+        int currentSum = 0;
+        int maxSum = int.MinValue;
+
+        for (int right = 0; right < nums.Length; right++)
+        {
+            currentSum += nums[right];
+
+            // 加入第 k + 1 個元素後，移除舊左端。
+            if (right >= k)
+            {
+                currentSum -= nums[right - k];
+            }
+
+            // 第一次湊滿 k 個元素時就要比較。
+            if (right >= k - 1)
+            {
+                maxSum = Math.Max(maxSum, currentSum);
+            }
+        }
+
+        return (double)maxSum / k;
+    }
+
+    private static CaseResult RunAverageCase(Func<int[], int, double> solve, string name, double expected, int[] nums, int k, string? input = null)
+    {
+        input ??= $"nums = {FormatNumbers(nums)}, k = {k}";
+        double actual = solve(nums, k);
         return new CaseResult(name, input, FormatDouble(expected), FormatDouble(actual), AreClose(expected, actual));
     }
 
-    private static CaseResult RunUpperBoundCase()
+    private static CaseResult RunUpperBoundCase(Func<int[], int, double> solve)
     {
         const int valueCount = 100000;
         const int value = 10000;
         int[] nums = Enumerable.Repeat(value, valueCount).ToArray();
-        return RunAverageCase("Upper-bound spot check", "nums = [10000 x 100000], k = 100000", value, nums, valueCount);
+        return RunAverageCase(solve, "Upper-bound spot check", value, nums, valueCount, $"nums = [{value} x {valueCount}], k = {valueCount}");
     }
 
-    private static CaseResult RunInputUnchangedCase()
+    private static CaseResult RunInputUnchangedCase(Func<int[], int, double> solve)
     {
         int[] nums = [1, 12, -5, -6, 50, 3];
         int[] original = (int[])nums.Clone();
-        double actual = FindMaxAverage(nums, 4);
+        const int k = 4;
+        string input = $"nums = {FormatNumbers(original)}, k = {k}";
+        double actual = solve(nums, k);
         bool passed = AreClose(12.75, actual) && nums.SequenceEqual(original);
-        string expected = "average = 12.75; nums = [1, 12, -5, -6, 50, 3]";
+        string expected = $"average = 12.75; nums = {FormatNumbers(original)}";
         string actualDescription = $"average = {FormatDouble(actual)}; nums = {FormatNumbers(nums)}";
-        return new CaseResult("Input remains unchanged", "nums = [1, 12, -5, -6, 50, 3], k = 4", expected, actualDescription, passed);
+        return new CaseResult("Input remains unchanged", input, expected, actualDescription, passed);
     }
 
     private static bool AreClose(double expected, double actual)
