@@ -21,22 +21,42 @@
 
 ## 解法一：HashSet 雙向差集
 
-建立 `firstOnly` 與 `secondOnly` 兩個 `HashSet<int>` 時，重複值會先被消除。接著執行：
-
-- `firstOnly.ExceptWith(nums2)`：移除所有也出現在 `nums2` 的值。
-- `secondOnly.ExceptWith(nums1)`：移除所有也出現在 `nums1` 的值。
-
-完成後，兩個集合分別只保留該側獨有的相異整數。所有集合操作都發生在新建的
-`HashSet<int>`，因此兩個輸入陣列保持不變。
-
-公開 API：
+`FindDifference` 先將兩個陣列各自去重，再從每個集合移除另一個陣列出現過的值。
 
 ```csharp
 public static IList<IList<int>> FindDifference(int[] nums1, int[] nums2)
+{
+    HashSet<int> firstOnly = [.. nums1];
+    HashSet<int> secondOnly = [.. nums2];
+
+    // 各集合移除另一個輸入中的所有值後，分別只保留該側獨有的相異整數。
+    firstOnly.ExceptWith(nums2);
+    secondOnly.ExceptWith(nums1);
+
+    return [firstOnly.ToList(), secondOnly.ToList()];
+}
 ```
 
-方法只回傳答案，不輸出主控台。結果固定有兩個列表，但列表內的列舉順序不屬於題目契約；
-acceptance harness 會先排序再比較，不會為了測試而改變公開 API 的語意。
+### 方法簽章
+
+- `public static` 讓呼叫端可以直接透過類別呼叫方法，無須建立物件。
+- `int[] nums1, int[] nums2` 是輸入的兩個整數陣列。
+- `IList<IList<int>>` 是巢狀列表。外層固定有兩格，`answer[0]` 放 `nums1` 獨有的值，
+  `answer[1]` 放 `nums2` 獨有的值。某一側沒有獨有值時，該格仍會放一個空列表。
+  內層元素可依任意順序回傳，acceptance harness 會先排序再比較。
+
+### 逐行解釋
+
+1. `HashSet<int> firstOnly = [.. nums1];` 建立第一個集合。`[.. nums1]` 是 C# 集合運算式，
+   `..` 將 `nums1` 的元素逐一展開，左側型別決定要建立 `HashSet<int>`。集合僅保留每個整數的一份，
+   這行可理解為 `new HashSet<int>(nums1)`。
+2. `HashSet<int> secondOnly = [.. nums2];` 用相同方式從 `nums2` 建立第二個獨立集合。
+3. `firstOnly.ExceptWith(nums2);` 從 `firstOnly` 移除所有也出現在 `nums2` 的值。
+   一個值會留下來，恰好代表它出現在 `nums1` 且沒有出現在 `nums2`。
+4. `secondOnly.ExceptWith(nums1);` 從 `secondOnly` 移除所有也出現在原始 `nums1` 的值。
+   留下的每個值只出現在 `nums2`。兩次 `ExceptWith` 都直接修改呼叫它的新集合，兩個輸入陣列維持原樣。
+5. `return [firstOnly.ToList(), secondOnly.ToList()];` 先把兩個集合各轉成 `List<int>`，
+   再依序放入外層列表並回傳。方法沒有主控台輸出。
 
 以 `nums1=[1,2,3]`、`nums2=[2,4,6]` 為例：
 
@@ -50,13 +70,32 @@ secondOnly 移除 nums1 中出現的值後為 {4, 6}
 答案為 [[1, 3], [4, 6]]
 ```
 
-令 `n = nums1.Length`、`m = nums2.Length`：
+### 重複值範例
 
-- 平均時間複雜度：`O(n + m)`。
-- 輔助空間複雜度：`O(n + m)`，用於兩個 HashSet。
-- 結果空間複雜度：`O(n + m)`，最壞情況下兩側完全不重疊。
+假設 `nums1 = [1, 2, 3, 3]`，`nums2 = [1, 1, 2, 2]`。
 
-HashSet 操作的單次平均成本為 `O(1)`；複雜度以 .NET `HashSet<T>` 的一般平均情況計算。
+| 執行步驟 | `firstOnly` | `secondOnly` |
+| --- | --- | --- |
+| 建立兩個集合並去重 | `{1, 2, 3}` | `{1, 2}` |
+| 執行 `firstOnly.ExceptWith(nums2)` | `{3}` | `{1, 2}` |
+| 執行 `secondOnly.ExceptWith(nums1)` | `{3}` | `{}` |
+| 轉成列表並回傳 | `answer[0] = [3]` | `answer[1] = []` |
+
+建立集合時，兩個 `3` 合併成一個。第一次扣除讀到 `nums2` 中重複的 `1` 或 `2` 時，
+該值在第一次出現時就已移除，後續出現不會再改變集合。最後回傳 `[[3], []]`。
+
+第二次 `ExceptWith` 需要原始 `nums1` 的所有值，才能移除兩邊共有的 `1` 和 `2`。
+如果寫成 `secondOnly.ExceptWith(firstOnly)`，此時 `firstOnly` 已經只剩 `{3}`，
+所以 `secondOnly` 會錯誤地留下 `{1, 2}`，回傳 `[[3], [1, 2]]`。
+
+### 複雜度
+
+令 `n = nums1.Length`、`m = nums2.Length`。
+
+- **平均時間 `O(n + m)`**。建立集合與扣除元素都只需逐一掃描輸入，雜湊集合的加入與移除單次平均為
+  `O(1)`。最後轉成列表最多再走訪 `n + m` 個值。
+- **輔助空間 `O(n + m)`**。兩個集合合計最多存放 `n + m` 個值。
+- **結果空間 `O(n + m)`**。兩側完全不重疊且各自沒有重複值時，回傳結果共存放 `n + m` 個值。
 
 ## 解法二：固定值域位元狀態表
 
