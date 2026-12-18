@@ -7,16 +7,16 @@ class Program
     /// https://leetcode.com/problems/longest-arithmetic-sequence-after-changing-at-most-one-element/description/
     /// 3872. 替换最多一个元素后的最长等差子数组
     /// https://leetcode.cn/problems/longest-arithmetic-sequence-after-changing-at-most-one-element/description/
-    /// <para>English:</para>
-    /// <para>You are given an integer array <c>nums</c>.</para>
-    /// <para>A subarray is arithmetic if the difference between consecutive elements in the subarray is constant.</para>
-    /// <para>You can replace at most one element in <c>nums</c> with any integer. Then, you select an arithmetic subarray from <c>nums</c>.</para>
-    /// <para>Return an integer denoting the maximum length of the arithmetic subarray you can select.</para>
-    /// <para>繁體中文：</para>
-    /// <para>給定一個整數陣列 <c>nums</c>。</para>
-    /// <para>若子陣列中相鄰元素的差為固定值，則該子陣列稱為等差子陣列。</para>
-    /// <para>你可以將 <c>nums</c> 中最多一個元素替換成任意整數，接著從 <c>nums</c> 中選取一個等差子陣列。</para>
-    /// <para>請回傳你能選取的最長等差子陣列長度。</para>
+    /// English:
+    /// You are given an integer array nums.
+    /// A subarray is arithmetic if the difference between consecutive elements in the subarray is constant.
+    /// You can replace at most one element in nums with any integer. Then, you select an arithmetic subarray from nums.
+    /// Return an integer denoting the maximum length of the arithmetic subarray you can select.
+    /// 繁體中文：
+    /// 給定一個整數陣列 nums。
+    /// 若子陣列中相鄰元素的差為固定值，則該子陣列稱為等差子陣列。
+    /// 你可以將 nums 中最多一個元素替換成任意整數，接著從 nums 中選取一個等差子陣列。
+    /// 請回傳你能選取的最長等差子陣列長度。
     /// </summary>
     /// <param name="args"></param>
     static void Main(string[] args)
