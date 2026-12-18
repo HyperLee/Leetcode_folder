@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run leetcode_3872",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/leetcode_3872/bin/Debug/net11.0/leetcode_3872.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/leetcode_3872",
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    }
+  ]
+}
