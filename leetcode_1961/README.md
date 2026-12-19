@@ -19,7 +19,7 @@ prefix         ab    abcd  abcdef
 - `"abc"` 的前三個字元都吻合，但長度 3 落在 `"cd"` 中間，回傳 `false`。直接用整串的 `StartsWith(s)` 會誤判這個案例。
 - `"abef"` 的長度 4 剛好對應第二個單字的結尾，但前兩個單字只能串成 `"abcd"`，回傳 `false`。
 
-**解題出發點**是每個單字至少有一個字元，所以累積長度嚴格遞增。最多只有一個單字邊界能對應 `s.Length`。一旦超過就無法補救，剛好等長時則必須確認內容。三種解法的差別在於何時比對內容，以及保留多少資料。
+**解題出發點**是每個單字至少有一個字元，所以累積長度嚴格遞增。最多只有一個單字邊界能對應 `s.Length`。一旦超過就無法補救，剛好等長時則必須確認內容。五種解法的差別在於何時比對內容，以及保留多少資料。
 
 ### 限制條件
 
@@ -41,9 +41,35 @@ prefix         ab    abcd  abcdef
 
 ## 解法一　逐個串接完整單字 `IsPrefixString`
 
+每次多取一個完整單字，就得到下一個合法候選。這個寫法最直接，代價是反覆建立越來越長的字串。
+
+```csharp
+public bool IsPrefixString(string s, string[] words)
+{
+    string prefix = "";
+    foreach (var word in words)
+    {
+        // 加入整個單字後才比對，避免把停在單字中間的字串當成合法前綴。
+        prefix += word;
+        if (prefix == s)
+        {
+            return true;
+        }
+
+        // 保留逐次串接的示範。若要在等長但內容不同時也停止，此處可改用 >=。
+        // 前面的相等檢查已經處理成功的情況。
+        if (prefix.Length > s.Length)
+        {
+            return false;
+        }
+    }
+    return false;
+}
+```
+
 ### 為什麼每次只需要保留一個字串？
 
-`prefix` 從空字串開始。第一輪加入 `words[0]`，第二輪再加入 `words[1]`。第 `k` 輪執行完 `prefix += word` 時，`prefix` 就是前 `k` 個完整單字的串接結果。每個合法候選都會依序出現一次，已經比較過的候選可以直接捨棄。
+`prefix` 從空字串開始。第一輪加入 `words[0]`，第二輪再加入 `words[1]`。第 `k` 輪執行完 `prefix += word` 時，`prefix` 就是前 `k` 個完整單字的串接結果。每多讀一個單字，就依序產生一個更長的候選，已經比較過的候選可以直接捨棄。
 
 1. 先加入整個單字，再檢查 `prefix == s`。C# 的字串相等比較會確認長度和內容，成功就立即回傳 `true`。
 2. 若 `prefix.Length > s.Length`，後續候選只會更長，立即回傳 `false`。
@@ -51,7 +77,7 @@ prefix         ab    abcd  abcdef
 
 ### 範例推演
 
-以下三種解法都使用 `words = ["ab", "cd", "ef"]`。
+除非另有說明，五種解法的推演都使用 `words = ["ab", "cd", "ef"]`。
 
 | 目標 | 加入 `"ab"` | 再加入 `"cd"` | 再加入 `"ef"` |
 | --- | --- | --- | --- |
@@ -59,9 +85,52 @@ prefix         ab    abcd  abcdef
 | `"abc"` | `"ab"` 太短 | `"abcd"` 長度 4 大於 3，失敗 | 不執行 |
 | `"abef"` | `"ab"` 太短 | `"abcd"` 等長但不同，繼續 | `"abcdef"` 長度 6 大於 4，失敗 |
 
-注意最後一列。理論上等長且內容不同時已可判定失敗，但現有程式的長度判斷用的是 `>`。因此它會再讀一個單字。若當時已無單字可讀，就由迴圈後的 `return false` 結束。
+注意最後一列。理論上等長且內容不同時已可判定失敗，但現有程式的長度判斷用的是 `>`。若還有下一個單字，程式會再串接一次才停止。若想省去這次串接，可在 `prefix == s` 判斷之後把 `>` 改成 `>=`。順序很重要，若先用 `>=` 排除等長的候選，連正確答案 `"abcd"` 也會被拒絕。
 
 ## 解法二　逐字元比對 `IsPrefixString2`
+
+把「先串接再比較」改成「邊讀邊比較」。外層決定單字邊界，內層只負責核對字元。
+
+```csharp
+public bool IsPrefixString2(string s, string[] words)
+{
+    // index 是已成功匹配的字元數，也是下一個要比對的字元在 s 中的位置。
+    // 換到下一個單字時，從上次比對結束的位置繼續，不必重設 index。
+    int index = 0;
+
+    foreach (var word in words)
+    {
+        // 每次都必須取用完整單字。若 s 剩下的字元不足，就無法匹配。
+        // 例如 s 為 "abc"，比對完 "ab" 後只剩 "c"，無法容納整個 "cd"。
+        // 先檢查剩餘長度，也能確保下方讀取 s[index] 時不會超出範圍。
+        if (word.Length > s.Length - index)
+        {
+            return false;
+        }
+
+        foreach (char c in word)
+        {
+            // 單字不能跳過或重新排序，任何一個字元不同就能確定匹配失敗。
+            if (s[index] != c)
+            {
+                return false;
+            }
+
+            index++;
+        }
+
+        // 走到這裡，整個 word 的字元都已吻合，且剛好位於單字結尾。
+        // 此時若 s 也已比對完，就符合題意，無須繼續讀取後面的單字。
+        if (index == s.Length)
+        {
+            return true;
+        }
+    }
+
+    // 所有單字都已用完，s 仍有尚未匹配的字元。
+    return false;
+}
+```
 
 ### 如何省去串接？
 
@@ -83,6 +152,38 @@ prefix         ab    abcd  abcdef
 
 ## 解法三　用字典記錄完整前綴 `IsPrefixString3`
 
+若想保留每輪產生的候選，可以用字典記錄前綴，再用目標字串查詢。這裡用它示範如何區分「找到鍵」與「讀取值」。
+
+```csharp
+public bool IsPrefixString3(string s, string[] words)
+{
+    // Key 是從 words[0] 累積到目前單字的完整字串，Value 是該字串的長度。
+    // 例如依序加入 "ab" 和 "cd" 後，字典會記錄 "ab" → 2 和 "abcd" → 4。
+    var prefixLengths = new Dictionary<string, int>();
+    string prefix = "";
+
+    foreach (var word in words)
+    {
+        // 每次加入一整個單字才記錄前綴，因此上例中的 "abc" 不會成為鍵。
+        prefix += word;
+        prefixLengths[prefix] = prefix.Length;
+
+        // 前綴太短時，下一個單字仍可能補齊 s，必須繼續累積。
+        // 一旦長度達到或超過目標，再加入單字只會更長，可以停止。
+        // 此處用 break 保留查詢機會，因為長度相同仍須確認內容。
+        if (prefix.Length >= s.Length)
+        {
+            break;
+        }
+    }
+
+    // TryGetValue 會用完整的 s 查找鍵。即使 "abef" 和 "abcd" 都有 4 個字元，
+    // 也不會把兩者視為同一個鍵。查無此鍵時，&& 會直接回傳 false。
+    // 找到鍵就已保證長度相同，這裡保留長度檢查，示範如何讀取並使用 Value。
+    return prefixLengths.TryGetValue(s, out int length) && length == s.Length;
+}
+```
+
 ### 為什麼用完整字串當鍵？
 
 `Dictionary<string, int>` 的鍵是從第一個單字累積到目前的完整前綴，值是該前綴的長度。若只記錄長度，`"abcd"` 和 `"abef"` 都是 4，無法區分。以字串為鍵，就能在查詢時確認內容。
@@ -101,7 +202,201 @@ prefix         ab    abcd  abcdef
 | `"abc"` | `4 >= 3` | 從未在單字中間建立鍵 `"abc"`，回傳 `false`。 |
 | `"abef"` | `4 >= 4` | 字典中有長度 4 的鍵，但沒有 `"abef"`，回傳 `false`。 |
 
+單次查詢只要知道有沒有命中，直接比對就足夠。若只想示範集合查詢，`HashSet<string>.Contains` 也能表達相同的判斷，還能省下重複儲存的長度。兩種容器都仍需儲存完整前綴。
+
 這個字典是方法內的區域變數，每次呼叫都會重建。若要對固定陣列反覆查詢不同目標，才值得考慮在方法外預先建立所有完整前綴並重用。現有版本會依目標長度提早停止，不能直接保證涵蓋更長的查詢。
+
+## 解法四　用唯讀切片逐個比對單字 `IsPrefixString4`
+
+解法二用 `index` 記住下一個字元的位置。換個角度，也可以直接記住 **`s` 還剩下哪一段要比對**。每次只問一件事：這一段是否以目前的完整單字開頭？
+
+```csharp
+public bool IsPrefixString4(string s, string[] words)
+{
+    ReadOnlySpan<char> remaining = s.AsSpan();
+    foreach (var word in words)
+    {
+        // 剩餘長度不足或開頭內容不同時，StartsWith 都會失敗。
+        if (!remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // 比對成功才移動切片起點，沿用原字串的記憶體，不複製字元。
+        remaining = remaining[word.Length..];
+        if (remaining.IsEmpty)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+```
+
+### `remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal)` 在比對什麼？
+
+這行問的是：**`s` 尚未匹配的部分，是否以目前這個完整的 `word` 開頭？** 例如 `remaining` 是 `"cdef"`、`word` 是 `"cd"`，只需確認開頭兩個字元相同。後面的 `"ef"` 留給下一輪。
+
+| 程式片段 | 用途 |
+| --- | --- |
+| `remaining` | 目前要檢查的範圍。每輪都從這個視窗的索引 0 開始比對。 |
+| `word.AsSpan()` | 將整個單字當成 `ReadOnlySpan<char>` 來讀，不複製字元，也不建立新字串。 |
+| `StartsWith(...)` | 檢查開頭是否符合，回傳布林值。它不會搜尋其他位置，也不會移動視窗。 |
+| `StringComparison.Ordinal` | 指定按字元值精確比對，區分大小寫，不受目前的語言文化設定影響。 |
+
+注意 `if` 裡的 **`!` 會反轉結果**。`StartsWith` 回傳 `false` 時，才會進入 `if` 並結束整個方法。回傳 `true` 只代表這個單字符合，接下來還要切片，檢查是否已經用完 `s`。
+
+| `remaining` | `word` | `StartsWith` | 接下來的動作 |
+| --- | --- | --- | --- |
+| `"cdef"` | `"cd"` | `true` | 切掉 `"cd"`，剩下 `"ef"`，繼續比對。 |
+| `"cd"` | `"cd"` | `true` | 切片後為空，整個方法回傳 `true`。 |
+| `"cdef"` | `"ef"` | `false` | 雖然末尾有 `"ef"`，但不能跳過開頭的 `"cd"`。 |
+| `"c"` | `"cd"` | `false` | 剩餘長度放不下完整單字，直接回傳 `false`。 |
+
+### 為什麼明寫 `StringComparison.Ordinal`？可以省略嗎？
+
+題目要求串接後和 `s` 完全相同。`Ordinal` 比較的是對應位置的 UTF-16 編碼單元（C# 的 `char`），不套用自然語言的比較規則。可以把它理解成解法二的判斷方式：先確認長度足夠，再要求每一對對應的 `char` 都相等。
+
+**在這個 Span 呼叫中可以省略。** `remaining.StartsWith(word.AsSpan())` 會按元素是否相等來判斷。元素是 `char` 時，結果與明寫 `Ordinal` 相同。這裡保留參數，讓讀者一眼看出要精確比對。若改用 `string` 的 `s.StartsWith(word)`，省略參數時預設會使用目前的文化設定，兩種呼叫的預設規則不同。
+
+題目只含小寫英文字母。下面刻意用大寫的 `C`，讓你看出 `Ordinal` 和 `OrdinalIgnoreCase` 的差別。
+
+```csharp
+ReadOnlySpan<char> remaining = "cdef".AsSpan();
+string word = "Cd";
+
+Console.WriteLine(remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal));           // False
+Console.WriteLine(remaining.StartsWith(word.AsSpan()));                                     // False
+Console.WriteLine(remaining.StartsWith(word.AsSpan(), StringComparison.OrdinalIgnoreCase)); // True
+Console.WriteLine(remaining.Length);                                                       // 4
+```
+
+前三行都只查詢開頭，所以最後一行仍印出 `4`。真正移動視窗的是下一行切片指派。
+
+延伸閱讀：[Microsoft Learn 的 MemoryExtensions.StartsWith 多載](https://learn.microsoft.com/dotnet/api/system.memoryextensions.startswith)與[字串比較建議](https://learn.microsoft.com/dotnet/standard/base-types/best-practices-strings)。
+
+### `remaining = remaining[word.Length..];` 做了什麼？
+
+**把剛剛比對成功的整個單字跳過，讓下一輪從尚未比對的第一個字元開始。** 假設 `remaining` 目前看到的是 `"abcdef"`，這一輪成功匹配 `word = "ab"`，那麼 `word.Length` 就是 2。
+
+```text
+目前的索引      0   1   2   3   4   5
+remaining      a   b   c   d   e   f
+               └───┘   └───────────┘
+               略過     從索引 2 取到結尾
+```
+
+1. **先看右邊。** C# 的範圍語法 `[start..end]` 包含起點、不包含終點。省略 `end` 代表取到目前範圍的結尾。因此 `[2..]` 等同於這一輪的 `[2..6]`，會留下 `c d e f`。這裡的 2 是起始索引，不是要取出的字元數。
+2. **再看左邊。** 右邊會回傳一個新的 `ReadOnlySpan<char>` 值，左邊的 `remaining =` 將它存回變數。下一輪的 `remaining[0]` 就是原本的 `s[2]`，也就是 `'c'`。若只呼叫 `remaining.Slice(2)` 卻沒有接住回傳值，原本的視窗仍會從 `'a'` 開始。
+3. **每次都從目前的視窗算起。** 若下一個單字是 `"cd"`，再做一次 `[2..]` 就會從 `"cdef"` 移到 `"ef"`。此時已經跳過原字串的 4 個字元。
+
+這行也可以寫成 `remaining = remaining.Slice(word.Length);`。兩種寫法擇一即可，連續執行會跳過兩次。
+
+### 為什麼沒有建立新的字串？
+
+關鍵在於 **中括號前面的資料型別**。方法一開始用 `s.AsSpan()` 取得原字串的唯讀視窗。可以把這個視窗理解為「從哪個字元開始」和「可以讀幾個字元」。切片只需要調整這兩項資訊，原本的字元仍由同一個字串提供。
+
+以下兩行使用相同的 `[2..]` 語法，結果的型別和記憶體成本卻不同。
+
+```csharp
+string s = "abcdef";
+ReadOnlySpan<char> original = s.AsSpan();
+
+string copy = s[2..];                    // 建立含有 cdef 的新字串
+ReadOnlySpan<char> view = original[2..]; // 沿用 s 的字元，從 c 開始讀
+
+Console.WriteLine(original[0]); // a
+Console.WriteLine(view[0]);     // c
+Console.WriteLine(view.Length); // 4
+Console.WriteLine(s);           // abcdef
+```
+
+| 運算 | 結果 | 這個範例中的成本 |
+| --- | --- | --- |
+| `s[2..]` | `string` | 配置子字串並複製 4 個字元 |
+| `original[2..]` | `ReadOnlySpan<char>` | 取得長度為 4 的視窗，不複製字元 |
+| `view.ToString()` | `string` | 將視窗中的 4 個字元複製成字串 |
+
+`ReadOnly` 表示不能透過視窗改寫字元，仍然可以把另一個視窗指派給變數。**切片本身只需 O(1) 時間與 O(1) 額外空間**，無論剩下幾個字元都一樣。解法四仍需透過 `StartsWith` 比對內容，這部分的時間會隨比對的字元數增加。
+
+### 範例推演：什麼時候可以安全地切片？
+
+以 `s = "abcd"`、`words = ["ab", "cd", "ef"]` 為例。直線左側是已匹配的字元，右側是 `remaining`。圖中的引號用來標示視窗看到的內容，程式沒有呼叫 `ToString()`。
+
+```text
+|abcd    remaining = "abcd"    Length = 4
+ab|cd    remaining = "cd"      Length = 2
+abcd|    remaining = ""        Length = 0  --> true
+```
+
+第二輪的 `"cd"` 剛好用完剩餘的 2 個字元。`[2..]` 的起點可以等於目前的長度，此時得到空視窗。`remaining.IsEmpty` 成立就能回傳 `true`，不用再讀取 `"ef"`。
+
+若改成 `s = "abc"`，第一輪後只剩 `"c"`。程式先用 `remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal)` 檢查剩餘部分是否以完整的 `"cd"` 開頭。長度不足就回傳 `false`，因此不會對長度為 1 的視窗執行 `[2..]`。若顛倒比對方向，`"cd"` 確實以 `"c"` 開頭，卻無法保證剩餘部分放得下整個單字。
+
+## 解法五　先找單字邊界，再驗證內容 `IsPrefixString5`
+
+假設目標長度是 3。只看 `"ab"` 和 `"cd"` 的長度，就知道取一個單字太短、取兩個已經太長。後面的單字只會讓總長度增加，因此連第一個字元都不用比對。
+
+```csharp
+public bool IsPrefixString5(string s, string[] words)
+{
+    // 第一階段只讀長度。每個單字都非空，因此最多只有一個可行的結尾。
+    int length = 0;
+    int wordCount = 0;
+    while (wordCount < words.Length && length < s.Length)
+    {
+        length += words[wordCount].Length;
+        wordCount++;
+    }
+
+    // 可能已經跨過目標長度，也可能所有單字加起來仍然太短。
+    if (length != s.Length)
+    {
+        return false;
+    }
+
+    // 第二階段只讀前 wordCount 個單字，已知總長度剛好等於 s.Length。
+    int index = 0;
+    for (int i = 0; i < wordCount; i++)
+    {
+        foreach (char c in words[i])
+        {
+            if (s[index] != c)
+            {
+                return false;
+            }
+
+            index++;
+        }
+    }
+
+    return true;
+}
+```
+
+### 為什麼只需要驗證一個候選前綴？
+
+**第一階段找出要取幾個單字。** 每輪開始時，`length` 是前 `wordCount` 個單字的總長度，`wordCount` 也是下一個單字的索引。每個單字都非空，所以累積長度嚴格遞增，第一次達到或超過目標長度就能停止。
+
+| 迴圈結束時 | 代表的情況 | 下一步 |
+| --- | --- | --- |
+| `length < s.Length` | 所有單字都用完了，仍然太短 | 回傳 `false` |
+| `length > s.Length` | 目標終點落在單字中間 | 回傳 `false` |
+| `length == s.Length` | 找到唯一可能的單字邊界 | 進入第二階段 |
+
+**第二階段驗證字元。** 只走訪索引 `0` 到 `wordCount - 1` 的單字。這些單字合計恰好有 `s.Length` 個字元，因此 `index` 從 0 開始，每次成功後加 1，最多讀到 `s.Length - 1`，不會越界。遇到第一個不同的字元就回傳 `false`，因為換成更長的前綴必定超長。
+
+例如 `"abef"` 和 `"abcx"` 的長度都是 4，都要與前兩個單字 `"ab"`、`"cd"` 比較。前者在 `s[2]` 的 `e` 就與 `c` 不同，根本不會讀取 `s[3]`。後者要讀到 `s[3]` 才發現 `x` 與 `d` 不同。
+
+### 範例推演
+
+| 目標 | 第一階段的累積長度 | 第二階段 | 結果 |
+| --- | --- | --- | --- |
+| `"abcd"` | 2 → 4，取前兩個單字 | 依序比對 `a b c d`，全部符合 | `true` |
+| `"abc"` | 2 → 4，超過 3 | 不執行 | `false` |
+| `"abef"` | 2 → 4，取前兩個單字 | `s[2]` 是 `'e'`，與 `'c'` 不同 | `false` |
+| `"abcdefg"` | 2 → 4 → 6，仍小於 7 | 不執行 | `false` |
 
 ## 執行與驗證
 
@@ -114,21 +409,28 @@ dotnet format whitespace leetcode_1961/leetcode_1961.csproj --verify-no-changes 
 git diff --check
 ```
 
-`Main` 會將每種解法的回傳值分別與預期值比較。除了上述三組推演和兩組題目範例，還涵蓋只取第一個單字、略過第一個單字、取完整個陣列及目標過長。任一項不符時，程式結束碼為 1。
+`Main` 會將每種解法的回傳值分別與預期值比較。共 9 組自訂案例和 2 組題目範例。任一項不符時，程式結束碼為 1。
+
+| 自訂案例檢查的情況 | 目標字串 | 預期 |
+| --- | --- | --- |
+| 取第一個、前兩個或全部單字 | `"ab"`、`"abcd"`、`"abcdef"` | `true` |
+| 停在單字中間、略過第一個單字或超過總長度 | `"abc"`、`"cd"`、`"abcdefg"` | `false` |
+| 長度相同，但在第三或第四個字元不符 | `"abef"`、`"abcx"` | `false` |
+| 第一個單字已經太長（此例使用 `words = ["ab"]`） | `"a"` | `false` |
 
 執行輸出節錄如下。
 
 ```text
-MatchesWholeWords 預期 True，串接 True，逐字元 True，Dictionary True
-EndsInsideWord 預期 False，串接 False，逐字元 False，Dictionary False
-SameLengthDifferentContent 預期 False，串接 False，逐字元 False，Dictionary False
+MatchesWholeWords 預期 True，串接 True，逐字元 True，Dictionary True，Span True，兩階段 True
+EndsInsideWord 預期 False，串接 False，逐字元 False，Dictionary False，Span False，兩階段 False
+SameLengthDifferentContent 預期 False，串接 False，逐字元 False，Dictionary False，Span False，兩階段 False
 ```
 
-最後一行為 `通過 27/27 項檢查`，共 9 組案例，每組驗證 3 種解法。
+最後一行為 `通過 55/55 項檢查`，共 11 組案例，每組驗證 5 種解法。
 
-## 三種解法的 ASCII 流程圖
+## 五種解法的 ASCII 流程圖
 
-以最能看出差異的 `s = "abef"` 為例。三種解法都回傳 `false`，但各自在不同步驟得出答案。
+以最能看出差異的 `s = "abef"` 為例。五種解法都回傳 `false`，但各自在不同步驟得出答案。
 
 ### 解法一　等長但內容不同，繼續串接
 
@@ -167,6 +469,24 @@ words       a   b   c   d   e   f
              TryGetValue("abef") --> not found --> false
 ```
 
+### 解法四　每次成功才縮小切片
+
+```text
+"abef".StartsWith("ab") --> true  --> remaining = "ef"
+ "ef".StartsWith("cd")  --> false --> return false
+```
+
+### 解法五　找到唯一的候選邊界後再讀取字元
+
+```text
+length: 0 + 2 + 2 = 4 --> wordCount = 2
+                             |
+words:                     a b | c d
+s:                         a b | e f
+                                 ^
+                              c != e --> false
+```
+
 ## 複雜度與優缺點比較
 
 令 `m` 為目標長度，`N` 為所有單字的總字元數。對串接解法，令 `L` 為最後建立的前綴長度，`P` 為**各輪前綴長度的總和**。不同解法可能在不同輪停止，因此各自計算 `L` 和 `P`。
@@ -180,5 +500,13 @@ words       a   b   c   d   e   f
 | 一、串接 | `O(P)`，最差 `O(N²)` | `O(L)` | 直接依照題意列舉候選，容易追蹤每輪結果。 | 重複複製字串，等長但內容不同時可能多讀一個單字。 |
 | 二、逐字元 | `O(min(m, N))` | `O(1)` | 不建立前綴，遇到字元不同或剩餘長度不足就結束。 | 必須正確維護跨單字的索引，並在完整單字結尾判斷成功。 |
 | 三、字典 | 平均 `O(P + m)` | `O(P)` | 可直接查看已建立的合法前綴，適合演示字典查詢。 | 每次重建字典，需儲存所有已建立的前綴，單次查詢成本較高。 |
+| 四、唯讀切片 | `O(min(m, N))` | `O(1)` | 以單字為單位比對，不配置子字串。 | 需理解 Span 切片及比對方向。 |
+| 五、兩階段 | `O(min(m, N))` | `O(1)` | 長度不合時完全省去字元比對。 | 長度吻合時需再走訪候選單字。 |
 
-**本題單次查詢推薦解法二。** 它只需記住已匹配到哪個位置，就能同時檢查內容與單字邊界。
+解法二和四每次只比對尚未處理的部分。成功時會移過整個單字，失敗時立即停止，所以最多比對 `min(m, N)` 個字元。每個單字至少有一個字元，逐個單字的長度檢查也在同一時間上界內。索引與 Span 視窗的大小都不隨字串長度成長。
+
+解法五若第一階段讀了 `k` 個單字，找邊界只需 `O(k)` 時間。只有長度相符才會多做最多 `m` 次字元比對。因為每個單字至少有一個字元，兩階段合計仍是線性時間，只需固定數量的計數器。
+
+**單次查詢可優先選解法二或四。** 兩者都只走訪一次，差別在於逐字元維護索引，或讓 Span 表示剩餘範圍。最壞情況下，直到最後一個字元才出現差異，仍需檢查整個候選前綴。
+
+**何時考慮解法五？** 若常遇到 `"abc"` 這類長度不合的輸入，先檢查邊界能省下內容比對。反過來，若目標是 `"xbcd"`，解法二和四在第一個單字就能結束，解法五要先讀完兩個單字的長度。實際速度取決於輸入分布，不能只靠複雜度判定。

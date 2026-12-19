@@ -24,7 +24,7 @@ class Program
     /// 若 s 是 words 的前綴字串，則回傳 true，
     /// 否則回傳 false。
     /// </summary>
-    /// <param name="args"></param>
+    /// <param name="args">本範例不使用命令列引數。</param>
     static void Main(string[] args)
     {
         var solution = new Program();
@@ -36,6 +36,8 @@ class Program
             ("EndsInsideWord", "abc", sampleWords, false),
             ("SkipsFirstWord", "cd", sampleWords, false),
             ("SameLengthDifferentContent", "abef", sampleWords, false),
+            ("LastCharacterMismatch", "abcx", sampleWords, false),
+            ("FirstWordTooLong", "a", ["ab"], false),
             ("MatchesAllWords", "abcdef", sampleWords, true),
             ("LongerThanAllWords", "abcdefg", sampleWords, false),
             ("Example1", "iloveleetcode", ["i", "love", "leetcode", "apples"], true),
@@ -46,7 +48,9 @@ class Program
         [
             ("串接", solution.IsPrefixString),
             ("逐字元", solution.IsPrefixString2),
-            ("Dictionary", solution.IsPrefixString3)
+            ("Dictionary", solution.IsPrefixString3),
+            ("Span", solution.IsPrefixString4),
+            ("兩階段", solution.IsPrefixString5)
         ];
 
         int passed = 0;
@@ -91,7 +95,8 @@ class Program
                 return true;
             }
 
-            // 每個單字都非空，一旦超過目標長度，繼續串接只會更長。
+            // 保留逐次串接的示範。若要在等長但內容不同時也停止，此處可改用 >=。
+            // 前面的相等檢查已經處理成功的情況。
             if (prefix.Length > s.Length)
             {
                 return false;
@@ -177,5 +182,74 @@ class Program
         // 也不會把兩者視為同一個鍵。查無此鍵時，&& 會直接回傳 false。
         // 找到鍵就已保證長度相同，這裡保留長度檢查，示範如何讀取並使用 Value。
         return prefixLengths.TryGetValue(s, out int length) && length == s.Length;
+    }
+
+    /// <summary>
+    /// 用唯讀切片表示尚未匹配的部分，每次比對並移過一個完整單字。
+    /// </summary>
+    /// <param name="s">要比對的目標字串。</param>
+    /// <param name="words">從第一個開始依序取用的單字。</param>
+    /// <returns>若匹配完整單字後剛好用完目標字串，則回傳 true，否則回傳 false。</returns>
+    public bool IsPrefixString4(string s, string[] words)
+    {
+        ReadOnlySpan<char> remaining = s.AsSpan();
+        foreach (var word in words)
+        {
+            // 剩餘長度不足或開頭內容不同時，StartsWith 都會失敗。
+            if (!remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            // 比對成功才移動切片起點，沿用原字串的記憶體，不複製字元。
+            remaining = remaining[word.Length..];
+            if (remaining.IsEmpty)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 先找出長度吻合的單字邊界，再逐字元驗證該前綴的內容。
+    /// </summary>
+    /// <param name="s">要比對的目標字串。</param>
+    /// <param name="words">依序累加長度的非空單字。</param>
+    /// <returns>若前幾個完整單字的總長度與內容都符合 s，則回傳 true，否則回傳 false。</returns>
+    public bool IsPrefixString5(string s, string[] words)
+    {
+        // 第一階段只讀長度。每個單字都非空，因此最多只有一個可行的結尾。
+        int length = 0;
+        int wordCount = 0;
+        while (wordCount < words.Length && length < s.Length)
+        {
+            length += words[wordCount].Length;
+            wordCount++;
+        }
+
+        // 可能已經跨過目標長度，也可能所有單字加起來仍然太短。
+        if (length != s.Length)
+        {
+            return false;
+        }
+
+        // 第二階段只讀前 wordCount 個單字，已知總長度剛好等於 s.Length。
+        int index = 0;
+        for (int i = 0; i < wordCount; i++)
+        {
+            foreach (char c in words[i])
+            {
+                if (s[index] != c)
+                {
+                    return false;
+                }
+
+                index++;
+            }
+        }
+
+        return true;
     }
 }
