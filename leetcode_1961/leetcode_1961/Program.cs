@@ -27,6 +27,130 @@ class Program
     /// <param name="args"></param>
     static void Main(string[] args)
     {
-        Console.WriteLine("Hello, World!");
+        var solution = new Program();
+        string[] words = ["ab", "cd", "ef"];
+        (string Name, string Input, bool Expected)[] cases =
+        [
+            ("MatchesWholeWords", "abcd", true),
+            ("EndsInsideWord", "abc", false),
+            ("SkipsFirstWord", "cd", false),
+            ("SameLengthDifferentContent", "abef", false),
+            ("MatchesAllWords", "abcdef", true),
+            ("LongerThanAllWords", "abcdefg", false)
+        ];
+
+        foreach (var (name, input, expected) in cases)
+        {
+            bool byCharacter = solution.IsPrefixString2(input, words);
+            bool byDictionary = solution.IsPrefixString3(input, words);
+            Console.WriteLine($"{name} 預期 {expected}，逐字元 {byCharacter}，Dictionary {byDictionary}");
+            if (byCharacter != expected || byDictionary != expected)
+            {
+                Environment.ExitCode = 1;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 判斷字串是否為陣列的前綴字串
+    /// </summary>
+    /// <param name="s"></param>
+    /// <param name="words"></param>
+    /// <returns></returns>
+    public bool IsPrefixString(string s, string[] words)
+    {
+        string prefix = "";
+        foreach (var word in words)
+        {
+            prefix += word;
+            if (prefix == s)
+            {
+                return true;
+            }
+            if (prefix.Length > s.Length)
+            {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 從第一個單字開始逐字元比對，判斷前幾個完整單字能否依序串成 s。
+    /// </summary>
+    /// <param name="s">要比對的目標字串。</param>
+    /// <param name="words">必須從頭依序取用的單字陣列。</param>
+    /// <returns>若剛好在某個單字結尾比對完 s，則回傳 true，否則回傳 false。</returns>
+    public bool IsPrefixString2(string s, string[] words)
+    {
+        // index 是已成功匹配的字元數，也是下一個要比對的字元在 s 中的位置。
+        // 換到下一個單字時，從上次比對結束的位置繼續，不必重設 index。
+        int index = 0;
+
+        foreach (var word in words)
+        {
+            // 每次都必須取用完整單字。若 s 剩下的字元不足，就無法匹配。
+            // 例如 s 為 "abc"，比對完 "ab" 後只剩 "c"，無法容納整個 "cd"。
+            // 先檢查剩餘長度，也能確保下方讀取 s[index] 時不會超出範圍。
+            if (word.Length > s.Length - index)
+            {
+                return false;
+            }
+
+            foreach (char c in word)
+            {
+                // 單字不能跳過或重新排序，任何一個字元不同就能確定匹配失敗。
+                if (s[index] != c)
+                {
+                    return false;
+                }
+
+                index++;
+            }
+
+            // 走到這裡，整個 word 的字元都已吻合，且剛好位於單字結尾。
+            // 此時若 s 也已比對完，就符合題意，無須繼續讀取後面的單字。
+            if (index == s.Length)
+            {
+                return true;
+            }
+        }
+
+        // 所有單字都已用完，s 仍有尚未匹配的字元。
+        return false;
+    }
+
+    /// <summary>
+    /// 使用 Dictionary 記錄由完整單字組成的前綴及其長度，再以 s 查詢。
+    /// </summary>
+    /// <param name="s">要查詢的目標字串。</param>
+    /// <param name="words">從第一個單字開始依序串接的字串陣列。</param>
+    /// <returns>若前幾個完整單字恰好串成 s，則回傳 true，否則回傳 false。</returns>
+    public bool IsPrefixString3(string s, string[] words)
+    {
+        // Key 是從 words[0] 累積到目前單字的完整字串，Value 是該字串的長度。
+        // 例如依序加入 "ab" 和 "cd" 後，字典會記錄 "ab" → 2 和 "abcd" → 4。
+        var prefixLengths = new Dictionary<string, int>();
+        string prefix = "";
+
+        foreach (var word in words)
+        {
+            // 每次加入一整個單字才記錄前綴，因此上例中的 "abc" 不會成為鍵。
+            prefix += word;
+            prefixLengths[prefix] = prefix.Length;
+
+            // 前綴太短時，下一個單字仍可能補齊 s，必須繼續累積。
+            // 一旦長度達到或超過目標，再加入單字只會更長，可以停止。
+            // 此處用 break 保留查詢機會，因為長度相同仍須確認內容。
+            if (prefix.Length >= s.Length)
+            {
+                break;
+            }
+        }
+
+        // TryGetValue 會用完整的 s 查找鍵。即使 "abef" 和 "abcd" 都有 4 個字元，
+        // 也不會把兩者視為同一個鍵。查無此鍵時，&& 會直接回傳 false。
+        // 找到鍵就已保證長度相同，這裡保留長度檢查，示範如何讀取並使用 Value。
+        return prefixLengths.TryGetValue(s, out int length) && length == s.Length;
     }
 }
