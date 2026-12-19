@@ -208,7 +208,21 @@ public bool IsPrefixString3(string s, string[] words)
 
 ## 解法四　用唯讀切片逐個比對單字 `IsPrefixString4`
 
-解法二用 `index` 記住下一個字元的位置。換個角度，也可以直接記住 **`s` 還剩下哪一段要比對**。每次只問一件事：這一段是否以目前的完整單字開頭？
+### 1. 解題思路：還剩哪一段要比對？
+
+解法二用 `index` 記住下一個要比對的位置。解法四直接用 `remaining` 表示從這個位置到 `s` 結尾的字元範圍。每輪先確認開頭符合**一個完整單字**，成功後才把範圍的起點往右移。
+
+假設 `words = ["ab", "cd", "ef"]`。下圖用 `|` 分隔已匹配的部分與右側的 `remaining`。試著比較兩筆輸入在第二輪的差別。
+
+```text
+s         初始       匹配 "ab" 後     嘗試匹配 "cd"
+"abcd"    |abcd  →   ab|cd        →   abcd|   ✓ 剛好用完
+"abc"     |abc   →   ab|c         →   ab|c    ✗ 放不下完整的 "cd"
+```
+
+兩筆輸入都符合第一個單字，但只有 `"abcd"` 剛好在單字結尾用完。**比對一個單字成功，只能讓我們移動分隔線。移動後右側為空，才能判定整題成功。**
+
+### 2. 完整程式碼
 
 ```csharp
 public bool IsPrefixString4(string s, string[] words)
@@ -234,7 +248,17 @@ public bool IsPrefixString4(string s, string[] words)
 }
 ```
 
-### `remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal)` 在比對什麼？
+### 3. 依照執行順序逐行理解
+
+#### 建立唯讀切片與依序取出單字
+
+`ReadOnlySpan<char> remaining = s.AsSpan();` 讓 `remaining` 一開始涵蓋整個 `s`。可以把它想成一個視窗，記錄從哪裡開始讀、能讀幾個字元。建立視窗不必複製字元。
+
+`ReadOnly` 限制的是透過視窗改寫字元的操作。例如 `remaining[0] = 'z'` 無法編譯，但可以重新指派 `remaining`，讓它指向另一段範圍。
+
+`foreach (var word in words)` 從 `words[0]` 依序取出單字。若這輪失敗，就不能跳過它再試下一個。例如 `"abef"` 匹配 `"ab"` 後，即使後面有 `"ef"`，也必須先通過 `"cd"` 的檢查。
+
+#### `if (!remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal))` 為何能提早結束？
 
 這行問的是：**`s` 尚未匹配的部分，是否以目前這個完整的 `word` 開頭？** 例如 `remaining` 是 `"cdef"`、`word` 是 `"cd"`，只需確認開頭兩個字元相同。後面的 `"ef"` 留給下一輪。
 
@@ -254,29 +278,9 @@ public bool IsPrefixString4(string s, string[] words)
 | `"cdef"` | `"ef"` | `false` | 雖然末尾有 `"ef"`，但不能跳過開頭的 `"cd"`。 |
 | `"c"` | `"cd"` | `false` | 剩餘長度放不下完整單字，直接回傳 `false`。 |
 
-### 為什麼明寫 `StringComparison.Ordinal`？可以省略嗎？
+**比對方向也決定了切片是否安全。** 若把方向顛倒，`"cd"` 確實以 `"c"` 開頭，卻無法從 `"c"` 略過兩個字元。原程式以 `remaining` 為檢查對象，只有當 `remaining.Length >= word.Length` 且開頭內容相符時，才會執行切片。
 
-題目要求串接後和 `s` 完全相同。`Ordinal` 比較的是對應位置的 UTF-16 編碼單元（C# 的 `char`），不套用自然語言的比較規則。可以把它理解成解法二的判斷方式：先確認長度足夠，再要求每一對對應的 `char` 都相等。
-
-**在這個 Span 呼叫中可以省略。** `remaining.StartsWith(word.AsSpan())` 會按元素是否相等來判斷。元素是 `char` 時，結果與明寫 `Ordinal` 相同。這裡保留參數，讓讀者一眼看出要精確比對。若改用 `string` 的 `s.StartsWith(word)`，省略參數時預設會使用目前的文化設定，兩種呼叫的預設規則不同。
-
-題目只含小寫英文字母。下面刻意用大寫的 `C`，讓你看出 `Ordinal` 和 `OrdinalIgnoreCase` 的差別。
-
-```csharp
-ReadOnlySpan<char> remaining = "cdef".AsSpan();
-string word = "Cd";
-
-Console.WriteLine(remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal));           // False
-Console.WriteLine(remaining.StartsWith(word.AsSpan()));                                     // False
-Console.WriteLine(remaining.StartsWith(word.AsSpan(), StringComparison.OrdinalIgnoreCase)); // True
-Console.WriteLine(remaining.Length);                                                       // 4
-```
-
-前三行都只查詢開頭，所以最後一行仍印出 `4`。真正移動視窗的是下一行切片指派。
-
-延伸閱讀：[Microsoft Learn 的 MemoryExtensions.StartsWith 多載](https://learn.microsoft.com/dotnet/api/system.memoryextensions.startswith)與[字串比較建議](https://learn.microsoft.com/dotnet/standard/base-types/best-practices-strings)。
-
-### `remaining = remaining[word.Length..];` 做了什麼？
+#### `remaining = remaining[word.Length..];` 做了什麼？
 
 **把剛剛比對成功的整個單字跳過，讓下一輪從尚未比對的第一個字元開始。** 假設 `remaining` 目前看到的是 `"abcdef"`，這一輪成功匹配 `word = "ab"`，那麼 `word.Length` 就是 2。
 
@@ -291,9 +295,103 @@ remaining      a   b   c   d   e   f
 2. **再看左邊。** 右邊會回傳一個新的 `ReadOnlySpan<char>` 值，左邊的 `remaining =` 將它存回變數。下一輪的 `remaining[0]` 就是原本的 `s[2]`，也就是 `'c'`。若只呼叫 `remaining.Slice(2)` 卻沒有接住回傳值，原本的視窗仍會從 `'a'` 開始。
 3. **每次都從目前的視窗算起。** 若下一個單字是 `"cd"`，再做一次 `[2..]` 就會從 `"cdef"` 移到 `"ef"`。此時已經跳過原字串的 4 個字元。
 
-這行也可以寫成 `remaining = remaining.Slice(word.Length);`。兩種寫法擇一即可，連續執行會跳過兩次。
+為什麼從 `word.Length` 開始？`"ab"` 已用掉索引 0、1，下一個字元就在索引 2。若用 `word.Length - 1`，就會把已匹配的 `'b'` 留給下一輪。
 
-### 為什麼沒有建立新的字串？
+```text
+s 的索引          0 1 2 3 4 5
+s                 a b c d e f
+匹配 "ab" 後          c d e f    remaining.Length = 4
+目前切片的索引        0 1 2 3
+再匹配 "cd" 後            e f    remaining.Length = 2
+目前切片的索引            0 1
+```
+
+#### `if (remaining.IsEmpty)` 為何放在切片之後？
+
+`remaining.IsEmpty` 等同於 `remaining.Length == 0`。當剩下的 `"cd"` 剛好匹配單字 `"cd"`，切片起點 2 等於長度。此時 `remaining[2..]` 合法，會得到空視窗。若寫成 `remaining[2]`，則是在讀取不存在的第三個字元，會越界。
+
+切片後立即檢查，就能在用完 `s` 的那一輪回傳 `true`，即使還有其他單字也不必繼續。若視窗仍有字元，就回到 `foreach` 取下一個單字。
+
+#### 迴圈內外的 `return false` 有何不同？
+
+| 回傳位置 | 這時已經確定的事 |
+| --- | --- |
+| `StartsWith` 失敗時回傳 `false` | 目前的單字放不下，或開頭內容不同。這一輪沒有切片。 |
+| `IsEmpty` 成立時回傳 `true` | 剛匹配完一個完整單字，且已用完 `s`。 |
+| `foreach` 結束後回傳 `false` | 所有單字都匹配了，卻還有字元沒有對應的單字。 |
+
+### 4. 執行流程圖
+
+```mermaid
+flowchart TD
+    A["remaining = s.AsSpan()"] --> B{"還有下一個單字嗎？"}
+    B -->|有| C["取出下一個 word"]
+    B -->|沒有| D["return false：單字已用完，仍有剩餘字元"]
+    C --> E{"remaining 的開頭符合完整的 word 嗎？"}
+    E -->|否| F["return false：長度不足或內容不同"]
+    E -->|是| G["remaining = remaining[word.Length..]"]
+    G --> H{"remaining.IsEmpty？"}
+    H -->|是| I["return true：剛好用完 s"]
+    H -->|否| B
+```
+
+### 5. 執行範例與變數追蹤
+
+固定使用 `words = ["ab", "cd", "ef"]`。表中的引號只標示視窗看到的內容，程式沒有呼叫 `ToString()`。
+
+#### 逐輪追蹤三條回傳路徑
+
+| `s` | 輪次 | `word` | 切片前 | `StartsWith` | 切片後 | 下一步 |
+| --- | ---: | --- | --- | --- | --- | --- |
+| `"abcd"` | 1 | `"ab"` | `"abcd"` | `true` | `"cd"` | 繼續 |
+| `"abcd"` | 2 | `"cd"` | `"cd"` | `true` | `""` | 回傳 `true`，不讀取 `"ef"` |
+| `"abc"` | 1 | `"ab"` | `"abc"` | `true` | `"c"` | 繼續 |
+| `"abc"` | 2 | `"cd"` | `"c"` | `false` | 未切片 | 迴圈內回傳 `false` |
+| `"abcdefg"` | 1 | `"ab"` | `"abcdefg"` | `true` | `"cdefg"` | 繼續 |
+| `"abcdefg"` | 2 | `"cd"` | `"cdefg"` | `true` | `"efg"` | 繼續 |
+| `"abcdefg"` | 3 | `"ef"` | `"efg"` | `true` | `"g"` | 單字用完，迴圈外回傳 `false` |
+
+最後一筆特別容易誤判。三次 `StartsWith` 都成功，只能證明 `"abcdef"` 是 `"abcdefg"` 的開頭。還剩一個 `"g"`，所以串接結果與目標不相等。
+
+#### 再看三種單字順序與結尾的情況
+
+| `s` | `remaining` 的變化 | 停止原因 | 結果 |
+| --- | --- | --- | --- |
+| `"cd"` | `"cd"` | 第一輪就不符合 `"ab"`，不能跳過第一個單字。 | `false` |
+| `"abef"` | `"abef" → "ef"` | 第二輪長度足夠，但 `"ef"` 與 `"cd"` 內容不同。 | `false` |
+| `"abcdef"` | `"abcdef" → "cdef" → "ef" → ""` | 最後一次切片得到空視窗，在迴圈內就回傳。 | `true` |
+
+### 6. 為什麼這個方法正確？
+
+每輪開始時都維持同一個條件（迴圈不變量）：**已取用的完整單字依序串接後，恰好等於 `s` 中位於視窗左側的部分。** 視窗內則是還要匹配的全部字元。
+
+起初沒有取用單字，視窗涵蓋整個 `s`。每次確認開頭吻合後，起點剛好移過這個完整單字，因此條件繼續成立。
+
+若視窗變空，已取用的單字就剛好組成 `s`。若某輪匹配失敗，任何更長的候選都必須包含這個單字，後面的單字無法修正這次失敗。若單字先用完，剩下的字元也無法補齊。
+
+### 7. 時間與空間複雜度
+
+令 `m = s.Length`，`N` 為所有單字的總字元數。
+
+- **時間為 `O(min(m, N))`。** 長度為 `k` 的單字最多比對 `k` 個字元。成功後整段移出視窗，失敗就停止，因此不會在下一輪重複比對同一段。每個單字至少含一個字元，長度不足時也只需一次檢查就結束。
+- **額外空間為 `O(1)`。** `AsSpan()` 與切片只需要固定大小的視窗資訊。調整視窗只花 `O(1)` 時間，實際逐字元檢查的成本來自 `StartsWith`。
+
+### 8. 對照解法二的 `index`
+
+在每個成功匹配的單字結尾，解法二記錄已經走了多遠，解法四記錄還剩多少。兩者滿足 `index + remaining.Length == s.Length`。
+
+| `s = "abcdef"` | 解法二的 `index` | 解法四的 `remaining` | `remaining.Length` |
+| --- | ---: | --- | ---: |
+| 初始 | 0 | `"abcdef"` | 6 |
+| 匹配 `"ab"` 後 | 2 | `"cdef"` | 4 |
+| 匹配 `"cd"` 後 | 4 | `"ef"` | 2 |
+| 匹配 `"ef"` 後 | 6 | `""` | 0 |
+
+解法二在內層迴圈逐字元執行 `index++`，解法四在整個單字匹配後一次移動視窗。兩者都在單字結尾判斷成功，此時 `index == s.Length` 與 `remaining.IsEmpty` 意義相同。
+
+### 9. C# 延伸知識
+
+#### 為什麼沒有建立新的字串？
 
 關鍵在於 **中括號前面的資料型別**。方法一開始用 `s.AsSpan()` 取得原字串的唯讀視窗。可以把這個視窗理解為「從哪個字元開始」和「可以讀幾個字元」。切片只需要調整這兩項資訊，原本的字元仍由同一個字串提供。
 
@@ -320,19 +418,33 @@ Console.WriteLine(s);           // abcdef
 
 `ReadOnly` 表示不能透過視窗改寫字元，仍然可以把另一個視窗指派給變數。**切片本身只需 O(1) 時間與 O(1) 額外空間**，無論剩下幾個字元都一樣。解法四仍需透過 `StartsWith` 比對內容，這部分的時間會隨比對的字元數增加。
 
-### 範例推演：什麼時候可以安全地切片？
+在上例中，`s.Substring(2)` 和 `s[2..]` 都會複製剩下的四個字元。若保留的部分長度為 `k`，建立這種非空的部分子字串需要 `O(k)` 時間與空間。
 
-以 `s = "abcd"`、`words = ["ab", "cd", "ef"]` 為例。直線左側是已匹配的字元，右側是 `remaining`。圖中的引號用來標示視窗看到的內容，程式沒有呼叫 `ToString()`。
+#### Range 與 Slice 如何對應？
 
-```text
-|abcd    remaining = "abcd"    Length = 4
-ab|cd    remaining = "cd"      Length = 2
-abcd|    remaining = ""        Length = 0  --> true
+`remaining = remaining[word.Length..];` 也可以寫成 `remaining = remaining.Slice(word.Length);`。兩種寫法擇一即可，連續執行會跳過兩次。
+
+#### 為什麼明寫 `StringComparison.Ordinal`？可以省略嗎？
+
+題目要求串接後和 `s` 完全相同。`Ordinal` 比較的是對應位置的 UTF-16 編碼單元（C# 的 `char`），不套用自然語言的比較規則。可以把它理解成解法二的判斷方式：先確認長度足夠，再要求每一對對應的 `char` 都相等。
+
+**在這個 Span 呼叫中可以省略。** `remaining.StartsWith(word.AsSpan())` 會按元素是否相等來判斷。元素是 `char` 時，結果與明寫 `Ordinal` 相同。這裡保留參數，讓讀者一眼看出要精確比對。若改用 `string` 的 `s.StartsWith(word)`，省略參數時預設會使用目前的文化設定，兩種呼叫的預設規則不同。
+
+題目只含小寫英文字母。下面刻意用大寫的 `C`，讓你看出 `Ordinal` 和 `OrdinalIgnoreCase` 的差別。
+
+```csharp
+ReadOnlySpan<char> remaining = "cdef".AsSpan();
+string word = "Cd";
+
+Console.WriteLine(remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal));           // False
+Console.WriteLine(remaining.StartsWith(word.AsSpan()));                                     // False
+Console.WriteLine(remaining.StartsWith(word.AsSpan(), StringComparison.OrdinalIgnoreCase)); // True
+Console.WriteLine(remaining.Length);                                                       // 4
 ```
 
-第二輪的 `"cd"` 剛好用完剩餘的 2 個字元。`[2..]` 的起點可以等於目前的長度，此時得到空視窗。`remaining.IsEmpty` 成立就能回傳 `true`，不用再讀取 `"ef"`。
+前三行都只查詢開頭，所以最後一行仍印出 `4`。真正移動視窗的是方法中的切片指派。
 
-若改成 `s = "abc"`，第一輪後只剩 `"c"`。程式先用 `remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal)` 檢查剩餘部分是否以完整的 `"cd"` 開頭。長度不足就回傳 `false`，因此不會對長度為 1 的視窗執行 `[2..]`。若顛倒比對方向，`"cd"` 確實以 `"c"` 開頭，卻無法保證剩餘部分放得下整個單字。
+延伸閱讀：[Microsoft Learn 的 MemoryExtensions.StartsWith 多載](https://learn.microsoft.com/dotnet/api/system.memoryextensions.startswith)與[字串比較建議](https://learn.microsoft.com/dotnet/standard/base-types/best-practices-strings)。
 
 ## 解法五　先找單字邊界，再驗證內容 `IsPrefixString5`
 
