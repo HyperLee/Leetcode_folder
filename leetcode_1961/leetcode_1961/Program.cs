@@ -28,45 +28,70 @@ class Program
     static void Main(string[] args)
     {
         var solution = new Program();
-        string[] words = ["ab", "cd", "ef"];
-        (string Name, string Input, bool Expected)[] cases =
+        string[] sampleWords = ["ab", "cd", "ef"];
+        (string Name, string Input, string[] Words, bool Expected)[] cases =
         [
-            ("MatchesWholeWords", "abcd", true),
-            ("EndsInsideWord", "abc", false),
-            ("SkipsFirstWord", "cd", false),
-            ("SameLengthDifferentContent", "abef", false),
-            ("MatchesAllWords", "abcdef", true),
-            ("LongerThanAllWords", "abcdefg", false)
+            ("MatchesFirstWord", "ab", sampleWords, true),
+            ("MatchesWholeWords", "abcd", sampleWords, true),
+            ("EndsInsideWord", "abc", sampleWords, false),
+            ("SkipsFirstWord", "cd", sampleWords, false),
+            ("SameLengthDifferentContent", "abef", sampleWords, false),
+            ("MatchesAllWords", "abcdef", sampleWords, true),
+            ("LongerThanAllWords", "abcdefg", sampleWords, false),
+            ("Example1", "iloveleetcode", ["i", "love", "leetcode", "apples"], true),
+            ("Example2", "iloveleetcode", ["apples", "i", "love", "leetcode"], false)
         ];
 
-        foreach (var (name, input, expected) in cases)
+        (string Name, Func<string, string[], bool> Check)[] solutions =
+        [
+            ("串接", solution.IsPrefixString),
+            ("逐字元", solution.IsPrefixString2),
+            ("Dictionary", solution.IsPrefixString3)
+        ];
+
+        int passed = 0;
+        foreach (var (name, input, words, expected) in cases)
         {
-            bool byCharacter = solution.IsPrefixString2(input, words);
-            bool byDictionary = solution.IsPrefixString3(input, words);
-            Console.WriteLine($"{name} 預期 {expected}，逐字元 {byCharacter}，Dictionary {byDictionary}");
-            if (byCharacter != expected || byDictionary != expected)
+            Console.Write($"{name} 預期 {expected}");
+            foreach (var (method, check) in solutions)
             {
-                Environment.ExitCode = 1;
+                bool actual = check(input, words);
+                Console.Write($"，{method} {actual}");
+                if (actual == expected)
+                {
+                    passed++;
+                }
             }
+            Console.WriteLine();
+        }
+
+        int total = cases.Length * solutions.Length;
+        Console.WriteLine($"通過 {passed}/{total} 項檢查");
+        if (passed != total)
+        {
+            Environment.ExitCode = 1;
         }
     }
 
     /// <summary>
-    /// 判斷字串是否為陣列的前綴字串
+    /// 從陣列開頭依序串接完整單字，每加入一個單字就檢查結果是否等於目標字串。
     /// </summary>
-    /// <param name="s"></param>
-    /// <param name="words"></param>
-    /// <returns></returns>
+    /// <param name="s">要比對的非空小寫英文字串。</param>
+    /// <param name="words">至少含一個單字的陣列，每個單字都是非空小寫英文字串。</param>
+    /// <returns>若從開頭取出的一個或多個完整單字恰好串成 s，則回傳 true，否則回傳 false。</returns>
     public bool IsPrefixString(string s, string[] words)
     {
         string prefix = "";
         foreach (var word in words)
         {
+            // 加入整個單字後才比對，避免把停在單字中間的字串當成合法前綴。
             prefix += word;
             if (prefix == s)
             {
                 return true;
             }
+
+            // 每個單字都非空，一旦超過目標長度，繼續串接只會更長。
             if (prefix.Length > s.Length)
             {
                 return false;
