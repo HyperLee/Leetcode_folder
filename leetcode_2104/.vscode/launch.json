@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug leetcode_2104",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build leetcode_2104",
+            "program": "${workspaceFolder}/leetcode_2104/bin/Debug/net11.0/leetcode_2104.dll",
+            "cwd": "${workspaceFolder}/leetcode_2104",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        }
+    ]
+}
