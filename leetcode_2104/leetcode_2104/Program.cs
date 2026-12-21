@@ -35,7 +35,7 @@ class Program
                 minVal = Math.Min(minVal, nums[j]);
                 maxVal = Math.Max(maxVal, nums[j]);
 
-                res += (maxVal - minVal);   
+                res += maxVal - minVal;   
             }
         }
         return res;
