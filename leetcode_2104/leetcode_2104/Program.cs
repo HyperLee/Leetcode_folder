@@ -3,16 +3,18 @@
 class Program
 {
     /// <summary>
-    /// <para><see href="https://leetcode.com/problems/sum-of-subarray-ranges/description/">2104. Sum of Subarray Ranges</see></para>
-    /// <para>You are given an integer array <c>nums</c>. The range of a subarray of <c>nums</c>
-    /// is the difference between the largest and smallest element in the subarray.</para>
-    /// <para>Return the sum of all subarray ranges of <c>nums</c>.</para>
-    /// <para>A subarray is a contiguous non-empty sequence of elements within an array.</para>
+    /// https://leetcode.com/problems/sum-of-subarray-ranges/description/
+    /// 2104. Sum of Subarray Ranges
+    /// You are given an integer array nums. The range of a subarray of nums
+    /// is the difference between the largest and smallest element in the subarray.
+    /// Return the sum of all subarray ranges of nums.
+    /// A subarray is a contiguous non-empty sequence of elements within an array.
     ///
-    /// <para><see href="https://leetcode.cn/problems/sum-of-subarray-ranges/description/">2104. 子陣列範圍總和</see></para>
-    /// <para>給定一個整數陣列 <c>nums</c>。<c>nums</c> 的任一子陣列的範圍，是該子陣列中的最大值減去最小值所得的差。</para>
-    /// <para>請回傳 <c>nums</c> 所有子陣列的範圍總和。</para>
-    /// <para>子陣列是陣列中一段連續且非空的元素序列。</para>
+    /// https://leetcode.cn/problems/sum-of-subarray-ranges/description/
+    /// 2104. 子陣列範圍總和
+    /// 給定一個整數陣列 nums。nums 的任一子陣列的範圍，是該子陣列中的最大值減去最小值所得的差。
+    /// 請回傳 nums 所有子陣列的範圍總和。
+    /// 子陣列是陣列中一段連續且非空的元素序列。
     /// </summary>
     /// <param name="args"></param>
     /// <remarks>
