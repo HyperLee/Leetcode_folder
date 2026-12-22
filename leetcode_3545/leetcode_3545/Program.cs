@@ -54,7 +54,7 @@ class Program
 
     /// <summary>
     /// 以固定長度陣列統計字母頻率，保留頻率最高的 k 個位置，
-    /// 將其餘位置的頻率加總，求出最少刪除次數。
+    /// 以 for 迴圈從頭累加前 26 - k 格的頻率，求出最少刪除次數。
     /// </summary>
     /// <param name="s">長度為 1 至 16 的小寫英文字串。</param>
     /// <param name="k">可保留的字元種類數上限，範圍為 1 至 16。</param>
@@ -68,7 +68,16 @@ class Program
         }
         // 未出現的字母排序後會排在最前面，頻率為 0，納入加總也不增加刪除次數。
         Array.Sort(cnt);
-        return cnt.Take(26 - k).Sum();
+
+        // 保留出現頻率最高的 k 種字元
+        // 累加其餘 26 - k 種字元的出現次數
+        int deletions = 0;
+        for (int i = 0; i < cnt.Length - k; i++)
+        {
+            deletions += cnt[i];
+        }
+
+        return deletions;
     }
 
     /// <summary>
