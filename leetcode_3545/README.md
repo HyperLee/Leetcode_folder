@@ -65,7 +65,7 @@
 
 ### 解法二與解法三共用的計數方法
 
-`CountFrequencies` 只記錄出現過的字元。第一次讀到某個字元時，`GetValueOrDefault` 回傳 0。掃描結束後，`frequencies.Count` 就是 `d`，兩種解法都能在 `d ≤ k` 時直接回傳 0。
+`CountFrequencies` 用字典記錄每個字元出現的次數。鍵是字元 `c`，值是目前累計的次數。
 
 ```csharp
 private static Dictionary<char, int> CountFrequencies(string s)
@@ -79,6 +79,39 @@ private static Dictionary<char, int> CountFrequencies(string s)
     return frequencies;
 }
 ```
+
+**為什麼第一次讀到字元時，字典會存入 `1`？**
+
+`GetValueOrDefault(c)` 只負責取值，不會修改字典。右側先取得次數並加 `1`，左側的 `frequencies[c] =` 再將結果寫回字典。
+
+- **第一次出現**時，字典裡還沒有這個鍵，方法會回傳 `int` 的預設值 `0`。加上這一次後，字典會新增這個鍵並存入 `1`。
+- **再次出現**時，方法會回傳原本的次數。加上這一次後，字典會更新該鍵的值。
+
+迴圈裡的計數語句也可以展開成等價的 `if/else` 寫法。
+
+```csharp
+if (frequencies.ContainsKey(c))
+{
+    frequencies[c]++;
+}
+else
+{
+    frequencies[c] = 1;
+}
+```
+
+以 `s = "aaabbc"` 為例，逐字讀取時，字典的內容會依序變化。
+
+| 讀到的字元 | `GetValueOrDefault(c)` 回傳值 | 加 1 後寫入的值 | 寫入後的字典 |
+| --- | ---: | ---: | --- |
+| `a` | 0 | 1 | `{a: 1}` |
+| `a` | 1 | 2 | `{a: 2}` |
+| `a` | 2 | 3 | `{a: 3}` |
+| `b` | 0 | 1 | `{a: 3, b: 1}` |
+| `b` | 1 | 2 | `{a: 3, b: 2}` |
+| `c` | 0 | 1 | `{a: 3, b: 2, c: 1}` |
+
+掃描結束後，`frequencies.Count` 等於字元種類數 `d`。這裡共讀了 6 個字元，字典裡有 3 個鍵，所以 `d = 3`。若 `d ≤ k`，解法二與解法三都能直接回傳 `0`。
 
 ## 4. 固定陣列排序
 
