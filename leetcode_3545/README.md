@@ -214,7 +214,18 @@ public int MinDeletion2(string s, int k)
 
 #### 同一桶只要刪除部分種類時
 
-測試 `PartialBucket` 使用 `"abbbcccddd"`、`k = 1`。四種字元中要刪除三種。下圖只列出頻率 1 到 3，其餘桶都是空的。
+測試 `PartialBucket` 使用 `"abbbcccddd"`、`k = 1`。四種字元中要刪除三種。
+
+先看 `buckets[frequency]++;` 如何分桶。`frequency` 是字元的出現次數，用來決定要更新哪個**陣列索引**。`++` 會把該位置的值加 1，表示又找到一種出現這麼多次的字元。這行等同於 `buckets[frequency] = buckets[frequency] + 1;`。
+
+| 字元 | 出現次數 `frequency` | 執行的操作 | 該位置的值（字元種類數） |
+| --- | ---: | --- | --- |
+| `a` | 1 | `buckets[1]++;` | 0 → 1 |
+| `b` | 3 | `buckets[3]++;` | 0 → 1 |
+| `c` | 3 | `buckets[3]++;` | 1 → 2 |
+| `d` | 3 | `buckets[3]++;` | 2 → 3 |
+
+`b`、`c`、`d` 都出現 3 次，所以三次都更新 **索引 3**。`buckets[3]` 從 0 累加到 3，代表有 **3 種字元各出現 3 次**。下圖只列出頻率 1 到 3，其餘桶都是空的。
 
 ```text
 字元           a   b   c   d
