@@ -24,6 +24,7 @@ class Program
             ("AlreadyWithinLimit", "aabb", 2, 0),
             ("BelowLimit", "aabb", 3, 0),
             ("EqualFrequencies", "abc", 2, 1),
+            ("PartialBucket", "abbbcccddd", 1, 7),
             ("KeepMostFrequent", "aaabbc", 1, 3),
             ("LeastFrequentFirst", "abbbcc", 2, 1),
             ("OfficialExample3", "yyyzz", 1, 2),
@@ -81,8 +82,8 @@ class Program
     }
 
     /// <summary>
-    /// 以字典統計實際出現的字元，透過 LINQ 選出超出上限的種類數，
-    /// 加總對應的最低頻率，求出最少刪除次數。
+    /// 以字典統計字元頻率，再用計數排序統計每個頻率的字元種類數。
+    /// 從低頻到高頻逐桶累加刪除次數，直到只剩 k 種字元。
     /// </summary>
     /// <param name="s">長度為 1 至 16 的小寫英文字串。</param>
     /// <param name="k">可保留的字元種類數上限，範圍為 1 至 16。</param>
@@ -95,11 +96,24 @@ class Program
             return 0;
         }
 
-        // 每減少一種字元，都必須刪光該字元，因此優先選擇出現次數最少的種類。
-        return frequencies.Values
-            .OrderBy(count => count)
-            .Take(frequencies.Count - k)
-            .Sum();
+        // buckets[f] 表示恰好出現 f 次的字元有幾種。
+        int[] buckets = new int[s.Length + 1];
+        foreach (int frequency in frequencies.Values)
+        {
+            buckets[frequency]++;
+        }
+
+        int remaining = frequencies.Count - k;
+        int deletions = 0;
+        for (int frequency = 1; frequency < buckets.Length && remaining > 0; frequency++)
+        {
+            // 同一桶內的刪除成本相同，只需刪除尚未達標的種類數。
+            int remove = Math.Min(buckets[frequency], remaining);
+            deletions += frequency * remove;
+            remaining -= remove;
+        }
+
+        return deletions;
     }
 
     /// <summary>
