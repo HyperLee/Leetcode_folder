@@ -18,6 +18,8 @@
 | --- | --- | --- | --- | --- |
 | `BulbSwitch` | 計算完全平方數的個數 | O(1) | O(1) | 提交解答、處理完整輸入範圍 |
 | `BulbSwitchSimulation` | 逐輪切換並統計狀態 | O(n log n) | O(n) | 觀察小型範例、交叉驗證 |
+| `BulbSwitchEnumerateSquares` | 逐一列出完全平方數 | O(√n) | O(1) | 從模擬法理解平方根公式 |
+| `BulbSwitchBinarySearch` | 搜尋平方不超過 n 的最大整數 | O(log n) | O(1) | 練習用整數運算找上界 |
 
 ## 方法一：數學法 `BulbSwitch`
 
@@ -131,7 +133,64 @@ return count;
 
 第 `i` 輪共切換 `⌊n / i⌋` 次。例如 9 顆燈泡總共切換 `9 + 4 + 3 + 2 + 1 + 1 + 1 + 1 + 1 = 23` 次。一般情況下，總次數至多為 `n × (1 + 1/2 + … + 1/n)`。括號內是調和級數的部分和，成長速度為 O(log n)，再加上最後一次 O(n) 的統計，整體時間為 O(n log n)。
 
-陣列需要 O(n) 額外空間。當 `n = 10⁹` 時，光是陣列就需要超過十億個元素。因此上限測試只執行數學法，並以 `31622² ≤ 10⁹ < 31623²` 核對答案。
+當 `n = 10⁹` 時，光是前兩輪就要切換 15 億次，陣列也需要超過十億個元素。即使最後改用 `for` 迴圈計數，前面的切換次數仍然相同，提交時容易超時。
+
+## 方法三：枚舉完全平方數 `BulbSwitchEnumerateSquares`
+
+既然已經知道哪些燈泡會亮，就可以跳過所有切換操作。從 `i = 1` 開始，每找到一個不超過 `n` 的平方數，就把 `count` 加 1。
+
+```csharp
+int count = 0;
+for (int i = 1; (long)i * i <= n; i++)
+{
+    count++;
+}
+
+return count;
+```
+
+### 演示：n = 20
+
+注意兩個迴圈裡的 `i` 含義不同。方法二最後用 `bulbs[i]` 檢查第 `i` 顆燈泡。方法三用 `i` 表示第幾顆亮燈，**實際的燈泡編號是 `i × i`**。
+
+| i | 平方數（燈泡編號） | 判斷 | count |
+| --- | --- | --- | --- |
+| 1 | 1 | 第 1 顆亮 | 1 |
+| 2 | 4 | 第 4 顆亮 | 2 |
+| 3 | 9 | 第 9 顆亮 | 3 |
+| 4 | 16 | 第 16 顆亮 | 4 |
+| 5 | 25 | 超過 20，結束迴圈 | 4 |
+
+最後亮著的是第 1、4、9、16 顆，回傳 **4**。當 `n = 10⁹`，迴圈本體只執行 31,622 次，也不需要建立陣列。
+
+## 方法四：二分搜尋 `BulbSwitchBinarySearch`
+
+方法三依序試過 1、2、3、4，才知道有 4 顆亮燈。如果直接找到最大的可行底數 `m`，就能確定從 `1²` 到 `m²` 全部符合條件，共有 `m` 顆亮燈。
+
+仍以 `n = 20` 為例，底數越大，平方就越大。只要找到最後一個 ✅，就得到答案。
+
+```text
+底數 mid     1    2    3    4    5    6   …   20
+平方 mid²    1    4    9   16   25   36   …  400
+是否 ≤ 20   ✅   ✅   ✅   ✅   ❌   ❌   …   ❌
+```
+
+每次取搜尋範圍 `[left, right]` 的中點 `mid`，判斷可以排除哪一半。
+
+- 若 `mid² ≤ n`，先用 `result` 記住 `mid`，再從 `mid + 1` 往右找更大的答案。
+- 若 `mid² > n`，更大的底數也會超過限制，因此把右界縮到 `mid - 1`。
+
+| left | right | mid | mid² | 下一步 | result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 20 | 10 | 100 | 太大，右界縮到 9 | 0 |
+| 1 | 9 | 5 | 25 | 太大，右界縮到 4 | 0 |
+| 1 | 4 | 2 | 4 | 可行，左界移到 3 | 2 |
+| 3 | 4 | 3 | 9 | 可行，左界移到 4 | 3 |
+| 4 | 4 | 4 | 16 | 可行，左界移到 5 | 4 |
+
+此時 `left = 5`、`right = 4`，搜尋結束。因為 `4² ≤ 20 < 5²`，回傳 **4**。當 `n = 0` 時，一開始左界就大於右界，直接回傳初始值 0。
+
+程式使用 `(long)mid * mid`，讓乘法以 64 位元整數運算。例如 `n = 10⁹` 時，第一次的 `mid` 就是 5 億，平方會超出 `int` 的範圍。每輪搜尋至少排除一半候選值，這個上限案例最多只要 30 輪。
 
 ## 建置與驗證
 
@@ -147,14 +206,17 @@ git diff --check
 ### 範例執行輸出
 
 ```text
-n=0, expected=0, math=0, simulation=0
-n=1, expected=1, math=1, simulation=1
-n=3, expected=1, math=1, simulation=1
-n=8, expected=2, math=2, simulation=2
-n=9, expected=3, math=3, simulation=3
-n=10, expected=3, math=3, simulation=3
-n=1000000000, expected=31622, math=31622
+n=0, expected=0, math=0, squares=0, binary=0, simulation=0
+n=1, expected=1, math=1, squares=1, binary=1, simulation=1
+n=3, expected=1, math=1, squares=1, binary=1, simulation=1
+n=8, expected=2, math=2, squares=2, binary=2, simulation=2
+n=9, expected=3, math=3, squares=3, binary=3, simulation=3
+n=10, expected=3, math=3, squares=3, binary=3, simulation=3
+n=20, expected=4, math=4, squares=4, binary=4, simulation=4
+n=1000000000, expected=31622, math=31622, squares=31622, binary=31622
 All tests passed.
 ```
 
-`expected` 是事先指定的答案，`math` 與 `simulation` 是各方法的實際回傳值。任一結果與預期不符時，程式仍會跑完其餘案例，最後印出 `Tests failed.` 並以結束碼 1 回報失敗。全部通過時結束碼為 0。
+`expected` 是預期答案。`math`、`squares`、`binary`、`simulation` 依序代表數學法、枚舉法、二分搜尋與模擬法。內建測試只在 `n ≤ 20` 時執行模擬法。十億顆的上限案例用 `31622² ≤ 10⁹ < 31623²` 核對其餘三種解法。
+
+任一結果與預期不符時，程式仍會跑完其餘案例，最後印出 `Tests failed.` 並以結束碼 1 回報失敗。全部通過時結束碼為 0。

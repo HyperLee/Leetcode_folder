@@ -18,33 +18,41 @@ class Program
     /// </summary>
     /// <param name="args"></param>
     /// <remarks>
-    /// 使用內建案例核對數學法與模擬法，忽略命令列參數。
+    /// 使用內建案例核對四種解法，大型案例略過模擬法，忽略命令列參數。
     /// 輸出各案例的預期值與實際值，若有差異則以非零結束碼回報。
     /// </remarks>
     static void Main(string[] args)
     {
         var solution = new Program();
-        (int n, int expected)[] cases = [(0, 0), (1, 1), (3, 1), (8, 2), (9, 3), (10, 3)];
+        (int n, int expected)[] cases =
+        [
+            (0, 0), (1, 1), (3, 1), (8, 2), (9, 3), (10, 3), (20, 4),
+            (1_000_000_000, 31_622)
+        ];
 
         foreach (var (n, expected) in cases)
         {
             int math = solution.BulbSwitch(n);
-            int simulation = solution.BulbSwitchSimulation(n);
-            Console.WriteLine($"n={n}, expected={expected}, math={math}, simulation={simulation}");
-            if (math != expected || simulation != expected)
+            int squares = solution.BulbSwitchEnumerateSquares(n);
+            int binary = solution.BulbSwitchBinarySearch(n);
+            Console.Write($"n={n}, expected={expected}, math={math}, squares={squares}, binary={binary}");
+            if (math != expected || squares != expected || binary != expected)
             {
                 Environment.ExitCode = 1;
             }
-        }
 
-        // 模擬十億顆燈泡會占用大量記憶體，上限案例只驗證數學法。
-        const int upperBound = 1_000_000_000;
-        const int expectedAtLimit = 31_622;
-        int actual = solution.BulbSwitch(upperBound);
-        Console.WriteLine($"n={upperBound}, expected={expectedAtLimit}, math={actual}");
-        if (actual != expectedAtLimit)
-        {
-            Environment.ExitCode = 1;
+            // 只用小型案例模擬，避免上限案例耗用大量時間與記憶體。
+            if (n <= 20)
+            {
+                int simulation = solution.BulbSwitchSimulation(n);
+                Console.Write($", simulation={simulation}");
+                if (simulation != expected)
+                {
+                    Environment.ExitCode = 1;
+                }
+            }
+
+            Console.WriteLine();
         }
 
         Console.WriteLine(Environment.ExitCode == 0 ? "All tests passed." : "Tests failed.");
@@ -89,5 +97,53 @@ class Program
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// Enumerate positive perfect squares up to n.
+    /// 逐一列舉不超過 n 的正完全平方數，每個平方數對應一顆亮燈。
+    /// </summary>
+    /// <param name="n">燈泡數與輪數，範圍為 0 到 10 億。</param>
+    /// <returns>最後亮著的燈泡數。</returns>
+    public int BulbSwitchEnumerateSquares(int n)
+    {
+        int count = 0;
+        for (int i = 1; (long)i * i <= n; i++)
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Find the largest integer whose square does not exceed n using binary search.
+    /// 用二分搜尋找出平方不超過 n 的最大非負整數。
+    /// </summary>
+    /// <param name="n">燈泡數與輪數，範圍為 0 到 10 億。</param>
+    /// <returns>最後亮著的燈泡數。</returns>
+    public int BulbSwitchBinarySearch(int n)
+    {
+        int left = 1;
+        int right = n;
+        int result = 0;
+
+        while (left <= right)
+        {
+            int mid = left + (right - left) / 2;
+            // 先轉為 long 再相乘，避免平方超出 int 範圍。
+            if ((long)mid * mid <= n)
+            {
+                // 記住目前可行的答案，再往右找更大的底數。
+                result = mid;
+                left = mid + 1;
+            }
+            else
+            {
+                right = mid - 1;
+            }
+        }
+
+        return result;
     }
 }
