@@ -21,4 +21,14 @@ class Program
     {
         Console.WriteLine("Hello, World!");
     }
+
+    /// <summary>
+    /// 方法一：数学
+    /// </summary>
+    /// <param name="n"></param>
+    /// <returns></returns>
+    public int BulbSwitch(int n)
+    {
+        return (int)Math.Sqrt(n);
+    }
 }
