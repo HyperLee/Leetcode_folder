@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug leetcode_319",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build leetcode_319",
+            "program": "${workspaceFolder}/leetcode_319/bin/Debug/net11.0/leetcode_319.dll",
+            "cwd": "${workspaceFolder}/leetcode_319",
+            "console": "integratedTerminal",
+            "stopAtEntry": false
+        }
+    ]
+}
