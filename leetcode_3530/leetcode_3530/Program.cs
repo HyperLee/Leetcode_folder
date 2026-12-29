@@ -1,4 +1,4 @@
-namespace leetcode_3530;
+﻿namespace leetcode_3530;
 
 class Program
 {
@@ -189,11 +189,22 @@ class Program
     /// <returns>第 v 個遮罩的第 u 位為 1，代表存在邊 u → v。</returns>
     private static int[] BuildPrerequisites(int n, int[][] edges)
     {
+        // 建立前置節點陣列
+        // pre[i] 的每個 bit 代表節點 i 所依賴的直接前置節點
         int[] pre = new int[n];
+
+        // 走訪所有有向邊
         foreach (var edge in edges)
         {
+            // edge[0]：起點，必須先完成的節點
+            // edge[1]：終點，需要等待前置節點完成的節點
+
+            // 1 << edge[0]：將起點轉換成對應的位元遮罩
+            // |=：保留既有的前置節點，並加入新的前置節點
             pre[edge[1]] |= 1 << edge[0];
         }
+
+        // 回傳每個節點的前置節點集合
         return pre;
     }
 }
