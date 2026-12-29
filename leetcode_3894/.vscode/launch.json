@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug leetcode_3894",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build leetcode_3894",
+            "program": "${workspaceFolder}/leetcode_3894/bin/Debug/net11.0/leetcode_3894.dll",
+            "cwd": "${workspaceFolder}/leetcode_3894",
+            "console": "internalConsole",
+            "internalConsoleOptions": "openOnSessionStart"
+        }
+    ]
+}
