@@ -1,4 +1,4 @@
-﻿namespace leetcode_3530;
+namespace leetcode_3530;
 
 class Program
 {
@@ -70,6 +70,7 @@ class Program
     }
 
     /// <summary>
+    /// 【解法一】暴力搜尋（DFS）
     /// 深度優先列舉小型 DAG 的所有合法拓撲順序，回傳最大總收益。
     /// </summary>
     /// <param name="n">節點數，介於 1 和 22。無相依時會列舉 n! 種順序。</param>
@@ -82,6 +83,7 @@ class Program
     }
 
     /// <summary>
+    /// 【解法二】記憶化搜尋（DFS + Memoization）
     /// 對 DAG 進行深度優先搜尋，按已完成的節點集合快取最佳剩餘收益，回傳最大總收益。
     /// </summary>
     /// <param name="n">節點數，介於 1 和 22。</param>
@@ -96,6 +98,7 @@ class Program
     }
 
     /// <summary>
+    /// 【解法一、二共用】遞迴搜尋（解法一傳入 null，解法二傳入快取陣列）
     /// 從合法的完成集合嘗試每個可選節點，回傳尚未處理的節點能貢獻的最大收益。
     /// </summary>
     /// <param name="mask">第 v 位為 1 表示節點 v 已完成。</param>
@@ -139,7 +142,8 @@ class Program
     }
 
     /// <summary>
-    /// 用狀態壓縮動態規劃，依序求出 DAG 各合法完成集合的最大累計收益。
+    /// 【解法三】狀態壓縮動態規劃（Bitmask DP）
+    /// 從空集合開始，依序求出 DAG 各合法完成集合的最大累計收益。
     /// </summary>
     /// <param name="n">節點數，介於 1 和 22。</param>
     /// <param name="edges">每條邊 [u, v] 表示 u 必須先於 v 完成。</param>
@@ -177,6 +181,7 @@ class Program
     }
 
     /// <summary>
+    /// 【解法一、二、三共用】建立前置節點遮罩
     /// 將 DAG 的邊按終點合併，產生可一次檢查所有直接前置節點的位元遮罩。
     /// </summary>
     /// <param name="n">節點數，介於 1 和 22。</param>
