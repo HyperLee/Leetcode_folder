@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "leetcode_3530",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build leetcode_3530",
+      "program": "${workspaceFolder}/leetcode_3530/bin/Debug/net11.0/leetcode_3530.dll",
+      "cwd": "${workspaceFolder}/leetcode_3530",
+      "console": "integratedTerminal"
+    }
+  ]
+}
