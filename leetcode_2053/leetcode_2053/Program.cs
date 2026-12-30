@@ -25,8 +25,8 @@
         /// Explanation: Only "b" is distinct. Fewer than 3 distinct strings exist, so return "".
         ///
         /// Constraints:
-        /// - 1 &lt;= k &lt;= arr.length &lt;= 1000
-        /// - 1 &lt;= arr[i].length &lt;= 5
+        /// - 1 <= k <= arr.length <= 1000
+        /// - 1 <= arr[i].length <= 5
         /// - arr[i] consists of lowercase English letters.
         /// </para>
         /// <para>
@@ -51,8 +51,8 @@
         /// 說明：只有 "b" 獨一無二；不足 3 個，因此回傳 ""。
         ///
         /// 限制條件：
-        /// - 1 &lt;= k &lt;= arr.length &lt;= 1000
-        /// - 1 &lt;= arr[i].length &lt;= 5
+        /// - 1 <= k <= arr.length <= 1000
+        /// - 1 <= arr[i].length <= 5
         /// - arr[i] 僅由小寫英文字母組成。
         /// </para>
         /// </summary>
@@ -98,13 +98,13 @@
         }
 
         /// <summary>
-        /// 使用字典統計每個字串的出現次數，再依原陣列順序尋找第 <paramref name="k"/> 個只出現一次的字串。
-        /// 輸入須符合題目條件：陣列非空、字串由小寫英文字母組成，且 <paramref name="k"/> 介於 1 與陣列長度之間。
-        /// 此方法不會修改輸入陣列；若不重複字串不足 <paramref name="k"/> 個，則回傳空字串。
+        /// 使用字典統計每個字串的出現次數，再依原陣列順序尋找第 k 個只出現一次的字串。
+        /// 輸入須符合題目條件：陣列非空、字串由小寫英文字母組成，且 k 介於 1 與陣列長度之間。
+        /// 此方法不會修改輸入陣列；若不重複字串不足 k 個，則回傳空字串。
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
-        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        /// <returns>第 k 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinct(string[] arr, int k)
         {
             Dictionary<string, int> frequency = new Dictionary<string, int>();
@@ -142,13 +142,13 @@
         }
 
         /// <summary>
-        /// 以暴力逐項比對計算每個候選字串的出現次數，並依原陣列順序尋找第 <paramref name="k"/> 個不重複字串。
-        /// 輸入須符合題目條件：陣列非空、字串由小寫英文字母組成，且 <paramref name="k"/> 介於 1 與陣列長度之間。
-        /// 此方法不使用額外集合且不修改輸入陣列；若不重複字串不足 <paramref name="k"/> 個，則回傳空字串。
+        /// 以暴力逐項比對計算每個候選字串的出現次數，並依原陣列順序尋找第 k 個不重複字串。
+        /// 輸入須符合題目條件：陣列非空、字串由小寫英文字母組成，且 k 介於 1 與陣列長度之間。
+        /// 此方法不使用額外集合且不修改輸入陣列；若不重複字串不足 k 個，則回傳空字串。
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
-        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        /// <returns>第 k 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinctBruteForce(string[] arr, int k)
         {
             int distinctCount = 0;
@@ -190,7 +190,7 @@
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
-        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        /// <returns>第 k 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinctHashSet(string[] arr, int k)
         {
             HashSet<string> seen = new HashSet<string>();
@@ -228,7 +228,7 @@
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
-        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        /// <returns>第 k 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinctIndex(string[] arr, int k)
         {
             Dictionary<string, int> firstIndex = new Dictionary<string, int>();
@@ -271,7 +271,7 @@
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
-        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        /// <returns>第 k 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinctLinkedList(string[] arr, int k)
         {
             Dictionary<string, LinkedListNode<string>?> nodes =
