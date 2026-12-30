@@ -98,9 +98,13 @@
         }
 
         /// <summary>
+        /// <para>解法一、字典計數</para>
         /// 使用字典統計每個字串的出現次數，再依原陣列順序尋找第 k 個只出現一次的字串。
         /// 輸入須符合題目條件：陣列非空、字串由小寫英文字母組成，且 k 介於 1 與陣列長度之間。
         /// 此方法不會修改輸入陣列；若不重複字串不足 k 個，則回傳空字串。
+        /// <para>時間複雜度：平均 O(n)</para>
+        /// <para>額外空間複雜度：O(m)</para>
+        /// <para>n 為陣列長度，m 為不同字串的數量。</para>
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
@@ -142,9 +146,13 @@
         }
 
         /// <summary>
+        /// <para>解法二、暴力逐項比對</para>
         /// 以暴力逐項比對計算每個候選字串的出現次數，並依原陣列順序尋找第 k 個不重複字串。
         /// 輸入須符合題目條件：陣列非空、字串由小寫英文字母組成，且 k 介於 1 與陣列長度之間。
         /// 此方法不使用額外集合且不修改輸入陣列；若不重複字串不足 k 個，則回傳空字串。
+        /// <para>時間複雜度：最壞 O(n²)</para>
+        /// <para>額外空間複雜度：O(1)</para>
+        /// <para>n 為陣列長度。</para>
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
@@ -186,7 +194,11 @@
         }
 
         /// <summary>
+        /// <para>解法三、雙 HashSet</para>
         /// 用兩個集合分別記錄看過的字串和重複的字串，再依原陣列順序跳過所有重複項目。
+        /// <para>時間複雜度：平均 O(n)</para>
+        /// <para>額外空間複雜度：O(m)</para>
+        /// <para>n 為陣列長度，m 為不同字串的數量。</para>
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
@@ -205,6 +217,8 @@
                 }
             }
 
+            int distinctCount = 0;
+
             foreach (string value in arr)
             {
                 if (duplicates.Contains(value))
@@ -212,8 +226,10 @@
                     continue;
                 }
 
-                k--;
-                if (k == 0)
+                // 只有通過判重的字串才占一個順位。
+                distinctCount++;
+
+                if (distinctCount == k)
                 {
                     return value;
                 }
@@ -223,8 +239,12 @@
         }
 
         /// <summary>
+        /// <para>解法四、字典與布林陣列</para>
         /// 記住每個字串第一次出現的位置，遇到重複時取消該位置的標記。
         /// 第二輪直接按索引讀取標記，無須再用字串查詢字典。
+        /// <para>時間複雜度：平均 O(n)</para>
+        /// <para>額外空間複雜度：O(n)</para>
+        /// <para>n 為陣列長度。</para>
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
@@ -248,6 +268,8 @@
                 }
             }
 
+            int distinctCount = 0;
+
             for (int i = 0; i < isUnique.Length; i++)
             {
                 if (!isUnique[i])
@@ -255,8 +277,9 @@
                     continue;
                 }
 
-                k--;
-                if (k == 0)
+                distinctCount++;
+
+                if (distinctCount == k)
                 {
                     return arr[i];
                 }
@@ -266,8 +289,12 @@
         }
 
         /// <summary>
+        /// <para>解法五、字典與雙向鏈結串列</para>
         /// 依出現順序將字串加入雙向鏈結串列，第二次出現時透過字典找到並移除原節點。
         /// 讀完陣列後，串列只留下恰好出現一次的字串。
+        /// <para>時間複雜度：平均 O(n)</para>
+        /// <para>額外空間複雜度：O(m)</para>
+        /// <para>n 為陣列長度，m 為不同字串的數量。</para>
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
         /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
@@ -292,10 +319,13 @@
                 }
             }
 
+            int distinctCount = 0;
+
             foreach (string value in uniqueList)
             {
-                k--;
-                if (k == 0)
+                distinctCount++;
+
+                if (distinctCount == k)
                 {
                     return value;
                 }
