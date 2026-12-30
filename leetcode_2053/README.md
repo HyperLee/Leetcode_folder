@@ -1,186 +1,380 @@
-# LeetCode 2053：陣列中第 K 個不重複的字串
+# LeetCode 2053｜陣列中第 K 個只出現一次的字串
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 [![Language](https://img.shields.io/badge/language-C%23-239120)](https://learn.microsoft.com/dotnet/csharp/)
 
-這是一個以 .NET 10 Console App 實作的 LeetCode 教學專案。專案保留原本的字典解法，並加入暴力逐項比對解法，透過同一組可執行案例比較兩種設計的正確性、時間與空間取捨。
+給定 `["d", "b", "c", "b", "c", "a"]`，第 2 個只出現一次的字串是哪一個？讀到第二項 `"b"` 時，還不能決定答案。後面又出現了一次 `"b"`，所以**兩個位置都要排除**。同理，排除兩個 `"c"` 之後，依序只剩下 `"d"` 和 `"a"`，答案是 `"a"`。
+
+[Program.cs](./leetcode_2053/Program.cs) 用五種 C# 寫法解同一題。第一次練習建議先看字典計數，再觀察其他方法如何記住「哪些字串還有資格」。
 
 ## 快速導覽
 
-- [題目說明](#題目說明)
-- [限制條件](#限制條件)
-- [解題概念與出發點](#解題概念與出發點)
-- [解法一：字典計數](#解法一字典計數)
-- [解法二：暴力逐項比對](#解法二暴力逐項比對)
-- [解法比較](#解法比較)
-- [建置與執行](#建置與執行)
-- [實際執行結果](#實際執行結果)
+[題目與範例](#題目與範例) · [解題思路](#解題思路) · [五種解法比較](#五種解法比較) · [時間下界](#時間下界) · [常見錯誤](#常見錯誤) · [測試與執行](#測試與執行)
 
-## 題目說明
-
-給定字串陣列 `arr` 與整數 `k`，找出陣列中第 `k` 個 **distinct string**。
-
-這裡的 distinct string 是指「在整個陣列中只出現一次的完整字串」，不是字串中的單一字元。計算第幾個時，必須維持字串在原始陣列中出現的順序，不能先排序。
-
-若不重複字串的數量少於 `k`，回傳空字串 `""`。
-
-題目連結：[2053. Kth Distinct String in an Array](https://leetcode.com/problems/kth-distinct-string-in-an-array/description/)
-
-### 範例
-
-```text
-輸入：arr = ["d", "b", "c", "b", "c", "a"], k = 2
-輸出："a"
-```
-
-`"b"` 與 `"c"` 都出現兩次，因此不屬於 distinct string。只出現一次的字串依原順序為 `"d"`、`"a"`，第 2 個是 `"a"`。
-
-## 限制條件
-
-- `1 <= k <= arr.length <= 1000`
-- `1 <= arr[i].length <= 5`
-- `arr[i]` 只包含小寫英文字母。
-
-因為題目保證輸入符合上述限制，兩個公開解法都專注於演算法本身，不額外處理 `null`、空陣列或超出範圍的 `k`。
-
-## 解題概念與出發點
-
-這題同時有兩個要求：
-
-1. 判斷某個字串在整個陣列中是否只出現一次。
-2. 依照原始輸入順序找出第 `k` 個符合條件的字串。
-
-第一個要求需要知道完整出現次數，因此不能只看目前掃描到的位置就決定答案。第二個要求則表示，即使使用雜湊資料結構計數，最後仍應以 `arr` 為順序來源，而不是依賴資料結構的列舉順序。
-
-本專案提供兩種觀察角度：
-
-- `KthDistinct` 用額外記憶體換取線性時間，適合實際解題。
-- `KthDistinctBruteForce` 不配置額外集合，但會重複掃描陣列，適合用來理解最直接的定義式解法。
-
-## 解法一：字典計數
-
-### 設計說明
-
-`KthDistinct` 分成兩輪處理：
-
-1. 第一輪掃描 `arr`，使用 `Dictionary<string, int>` 記錄每個完整字串的出現次數。
-2. 第二輪再次掃描原始 `arr`。
-3. 當目前字串的次數為 `1`，就將 distinct string 計數加一。
-4. 計數等於 `k` 時立即回傳目前字串。
-5. 掃描結束仍未找到時，回傳 `string.Empty`。
-
-字典只負責回答「出現幾次」，原陣列則負責回答「出現順序」，兩個責任分開後不會誤用字典的列舉順序。
-
-### 虛擬碼
-
-```text
-frequency = 每個字串的出現次數
-distinctCount = 0
-
-for value in arr（依原順序）:
-    if frequency[value] == 1:
-        distinctCount += 1
-        if distinctCount == k:
-            return value
-
-return ""
-```
-
-### 範例演示流程
-
-使用 `arr = ["d", "b", "c", "b", "c", "a"]`、`k = 2`：
-
-| 階段 | 目前資料 | 狀態或判斷 |
+| 解法 | 方法 | 主要觀察 |
 | --- | --- | --- |
-| 計數完成 | `d:1, b:2, c:2, a:1` | 已知道每個字串的完整頻率 |
-| 掃描 `"d"` | 次數為 1 | 第 1 個 distinct string |
-| 掃描 `"b"` | 次數為 2 | 略過 |
-| 掃描 `"c"` | 次數為 2 | 略過 |
-| 再次掃描 `"b"`、`"c"` | 次數都為 2 | 略過 |
-| 掃描 `"a"` | 次數為 1 | 第 2 個 distinct string，回傳 `"a"` |
+| [一、字典計數](#解法一-字典計數) | `KthDistinct` | 每個字串總共出現幾次？ |
+| [二、暴力逐項比對](#解法二-暴力逐項比對) | `KthDistinctBruteForce` | 檢查某個候選字串時，何時可以提前停止？ |
+| [三、雙 HashSet](#解法三-雙-hashset) | `KthDistinctHashSet` | 只記住哪些值重複過，夠不夠？ |
+| [四、字典與布林陣列](#解法四-字典與布林陣列) | `KthDistinctIndex` | 如何直接標記符合條件的索引？ |
+| [五、字典與雙向鏈結串列](#解法五-字典與雙向鏈結串列) | `KthDistinctLinkedList` | 如何在讀取資料的同時移除重複值，並保留順序？ |
 
-### 複雜度
+## 題目與範例
 
-- 時間複雜度：`O(n)`，建立頻率與依序搜尋各掃描一次陣列。
-- 空間複雜度：`O(n)`，最壞情況下字典需要保存所有不同字串。
+[LeetCode 2053. Kth Distinct String in an Array](https://leetcode.com/problems/kth-distinct-string-in-an-array/description/)
 
-## 解法二：暴力逐項比對
+給定字串陣列 `arr` 和整數 `k`，找出在整個陣列中**恰好出現一次**的完整字串。依照它們在原陣列中的順序，從 1 開始計算，回傳第 `k` 個。若符合條件的字串少於 `k` 個，回傳空字串 `""`。
 
-### 設計說明
+| 官方範例 | `arr` | `k` | 只出現一次的字串（依原順序） | 回傳值 |
+| --- | --- | ---: | --- | --- |
+| 一 | `["d", "b", "c", "b", "c", "a"]` | 2 | `["d", "a"]` | `"a"` |
+| 二 | `["aaa", "aa", "a"]` | 1 | `["aaa", "aa", "a"]` | `"aaa"` |
+| 三 | `["a", "b", "a"]` | 3 | `["b"]` | `""` |
 
-`KthDistinctBruteForce` 直接按照題目定義檢查每個候選字串：
+範例二的三個字串雖然都由字母 `a` 組成，長度卻不同，因此各自出現一次。範例三的 `k` 沒有超過陣列長度，但只有 `"b"` 符合條件，找不到第 3 個。
 
-1. 從左到右選取一個候選字串。
-2. 再掃描整個陣列，計算候選字串的出現次數。
-3. 一旦次數大於 `1`，已能確定它不是 distinct string，因此提前停止內層迴圈。
-4. 若完整檢查後次數恰好是 `1`，將 distinct string 計數加一。
-5. 計數等於 `k` 時回傳候選字串；全部掃描完仍找不到則回傳空字串。
+### 限制條件
 
-此解法不需要字典或集合，代價是同一批元素會被重複比較。
+- `1 ≤ k ≤ arr.Length ≤ 1000`
+- `1 ≤ arr[i].Length ≤ 5`
+- 每個字串只包含小寫英文字母。
+
+以下以 `n` 表示陣列長度，`m` 表示不同字串的種類數。字串長度最多為 5，因此計算雜湊值和比較兩個字串的成本都視為常數。涉及字典或集合的時間分析採用平均情況。
+
+## 解題思路
+
+先把「去除重複」和「只出現一次」分開看。以範例一為例，兩種規則得到的第 2 個字串不同。
+
+```text
+原陣列                 d   b   c   b   c   a
+每種值只保留第一次     d   b   c   ·   ·   a    → 第 2 個是 b
+只保留出現一次的值     d   ·   ·   ·   ·   a    → 第 2 個是 a
+```
+
+解題時要回答兩個問題。首先，哪些字串只出現一次？其次，這些字串原本排在什麼位置？字典和集合適合判斷資格，原陣列、索引或鏈結串列可以保留順序。
+
+以下五種方法都用範例一，`k = 2`。前兩種方法用 `distinctCount` 記錄已找到幾個，後三種方法把 `k` 當成還要找到幾個。每遇到一個符合條件的字串，兩種計數方式的變化如下。
+
+| 進度 | 已找到的 `distinctCount` | 剩餘的 `k` |
+| --- | ---: | ---: |
+| 尚未找到 | 0 | 2 |
+| 找到 `"d"` | 1 | 1 |
+| 找到 `"a"` | 2 | 0 |
+
+## 解法一 字典計數
+
+**`KthDistinct`** 用 `Dictionary<string, int>` 記錄完整次數。第一輪建立頻率表，第二輪依照 `arr` 的順序查表，只有次數等於 1 才計入順位。
+
+### 虛擬碼
+
+```text
+建立空字典 frequency
+依序讀取 arr 中的 value
+    frequency[value] = 原次數（預設為 0）+ 1
+
+distinctCount = 0
+再次依序讀取 arr 中的 value
+    若 frequency[value] 等於 1
+        distinctCount 加 1
+        若 distinctCount 等於 k，回傳 value
+回傳 ""
+```
+
+### 範例演示
+
+第一輪只更新目前字串的次數。表中的 0 表示該字串尚未加入字典。
+
+| 讀入 | `d` | `b` | `c` | `a` |
+| --- | ---: | ---: | ---: | ---: |
+| `d` | 1 | 0 | 0 | 0 |
+| `b` | 1 | 1 | 0 | 0 |
+| `c` | 1 | 1 | 1 | 0 |
+| `b` | 1 | 2 | 1 | 0 |
+| `c` | 1 | 2 | 2 | 0 |
+| `a` | 1 | 2 | 2 | 1 |
+
+第二輪讀到 `d` 時，`distinctCount` 從 0 變成 1。中間四項的出現次數都是 2，全部略過。最後讀到 `a`，計數剛好到 2。
+
+```csharp
+if (frequency[value] == 1)
+{
+    distinctCount++;
+
+    if (distinctCount == k)
+    {
+        return value;
+    }
+}
+```
+
+兩輪各至多讀取 `n` 項，平均時間為 **O(n)**。字典保存 `m` 筆資料，額外空間為 **O(m)**。這個方法容易驗證，也適合需要保留完整出現次數的情境。
+
+## 解法二 暴力逐項比對
+
+**`KthDistinctBruteForce`** 每次選定一個候選字串，從陣列開頭尋找所有相同的值。找到第二次就能確定候選字串不合格，內層迴圈可以立即停止。
 
 ### 虛擬碼
 
 ```text
 distinctCount = 0
-
-for candidate in arr（依原順序）:
+依序選取 arr 中的 candidate
     occurrenceCount = 0
-
-    for value in arr:
-        if value == candidate:
-            occurrenceCount += 1
-            if occurrenceCount > 1:
-                break
-
-    if occurrenceCount == 1:
-        distinctCount += 1
-        if distinctCount == k:
-            return candidate
-
-return ""
+    從頭逐項比對 candidate 與 arr 中的值
+        若相同，occurrenceCount 加 1
+        若 occurrenceCount 大於 1，結束內層迴圈
+    若 occurrenceCount 等於 1
+        distinctCount 加 1
+        若 distinctCount 等於 k，回傳 candidate
+回傳 ""
 ```
 
-### 範例演示流程
+### 範例演示
 
-同樣使用 `arr = ["d", "b", "c", "b", "c", "a"]`、`k = 2`：
+外層索引決定候選字串，內層索引每次都從 0 開始。下表的索引範圍包含起點和終點。
 
-| 候選字串 | 比對結果 | distinct 排名 |
+| 外層索引 | 候選 | 內層掃描索引 | 相符的索引 | 結果 |
+| ---: | --- | --- | --- | --- |
+| 0 | `d` | 0～5 | 0 | 第 1 個 |
+| 1 | `b` | 0～3 | 1、3 | 提前停止 |
+| 2 | `c` | 0～4 | 2、4 | 提前停止 |
+| 3 | `b` | 0～3 | 1、3 | 提前停止 |
+| 4 | `c` | 0～4 | 2、4 | 提前停止 |
+| 5 | `a` | 0～5 | 5 | 第 2 個，回傳 `"a"` |
+
+以外層索引 3 的 `b` 為例，若只往右找，就會漏掉索引 1 的 `b`。從頭比對可同時涵蓋前面和後面的重複值。
+
+```csharp
+if (string.Equals(arr[candidateIndex], arr[comparisonIndex], StringComparison.Ordinal))
+{
+    occurrenceCount++;
+
+    // 一旦確認至少重複一次，就不必繼續掃描剩餘元素。
+    if (occurrenceCount > 1)
+    {
+        break;
+    }
+}
+```
+
+當所有字串都不同且 `k = n`，每個候選都要掃描 `n` 項，共進行 `n × n` 次比對，最壞時間為 **O(n²)**。只有索引和計數器，額外空間為 **O(1)**。適合練習從題意直接寫出解法，或在額外空間受限時使用。
+
+## 解法三 雙 HashSet
+
+**`KthDistinctHashSet`** 只需要區分「出現一次」和「至少出現兩次」。`seen` 保存讀過的所有值，`duplicates` 保存至少出現兩次的值。
+
+### 虛擬碼
+
+```text
+建立空集合 seen 與 duplicates
+依序讀取 arr 中的 value
+    若 seen.Add(value) 回傳 false
+        將 value 加入 duplicates
+
+再次依序讀取 arr 中的 value
+    若 value 在 duplicates 中，略過
+    k 減 1
+    若 k 等於 0，回傳 value
+回傳 ""
+```
+
+### 範例演示
+
+`HashSet.Add` 成功加入新值時回傳 `true`。若集合中已有相同的值，就回傳 `false`，此時可以確定它已經重複。
+
+```csharp
+if (!seen.Add(value))
+{
+    duplicates.Add(value);
+}
+```
+
+| 索引 | 讀入 | `seen.Add` | `seen` | `duplicates` |
+| ---: | --- | --- | --- | --- |
+| 0 | `d` | `true` | `{d}` | `{}` |
+| 1 | `b` | `true` | `{d, b}` | `{}` |
+| 2 | `c` | `true` | `{d, b, c}` | `{}` |
+| 3 | `b` | `false` | `{d, b, c}` | `{b}` |
+| 4 | `c` | `false` | `{d, b, c}` | `{b, c}` |
+| 5 | `a` | `true` | `{d, b, c, a}` | `{b, c}` |
+
+第二輪從原陣列左端開始。`d` 讓 `k` 從 2 降到 1，`b、c、b、c` 都在 `duplicates` 中，`k` 維持 1。最後 `a` 讓 `k` 降到 0，回傳 `"a"`。
+
+兩輪掃描的平均時間為 **O(n)**。兩個集合各自最多保存 `m` 個值，額外空間為 **O(m)**。這種寫法直接表達了判重規則，但要維護兩個集合，也無法從中得知確切的重複次數。
+
+## 解法四 字典與布林陣列
+
+**`KthDistinctIndex`** 用 `firstIndex` 記住每個字串首次出現的位置，並用 `isUnique[i]` 標記索引 `i` 是否符合條件。新位置預設為 `false`，只有第一次遇到某個值才將對應位置設為 `true`。
+
+### 虛擬碼
+
+```text
+建立空字典 firstIndex 和長度為 n 的布林陣列 isUnique
+逐一讀取索引 i
+    若 firstIndex 已記錄 arr[i] 的首次索引 index
+        isUnique[index] = false
+    否則
+        firstIndex[arr[i]] = i
+        isUnique[i] = true
+
+依序掃描 isUnique
+    若 isUnique[i] 為 false，略過
+    k 減 1
+    若 k 等於 0，回傳 arr[i]
+回傳 ""
+```
+
+### 範例演示
+
+下圖用 `T` 表示 `true`，`F` 表示 `false`。每一列都是讀入該項之後，整個 `isUnique` 陣列的狀態。
+
+```text
+索引          0   1   2   3   4   5
+arr           d   b   c   b   c   a
+初始          F   F   F   F   F   F
+讀入 d        T   F   F   F   F   F
+讀入 b        T   T   F   F   F   F
+讀入 c        T   T   T   F   F   F
+讀入 b        T   F   T   F   F   F    清除索引 1
+讀入 c        T   F   F   F   F   F    清除索引 2
+讀入 a        T   F   F   F   F   T
+```
+
+讀到索引 3 的 `b` 時，`firstIndex["b"]` 是 1。此時要清除的是索引 1 的標記。索引 3 原本就是 `false`，因此兩個 `b` 都被排除。
+
+```csharp
+if (firstIndex.TryGetValue(arr[i], out int index))
+{
+    // 只有首次出現的位置可能為 true，後續位置保留預設的 false。
+    isUnique[index] = false;
+}
+else
+{
+    firstIndex.Add(arr[i], i);
+    isUnique[i] = true;
+}
+```
+
+第二輪只讀布林值，索引 0 和 5 依序讓 `k` 從 2 降到 1，再降到 0，回傳 `arr[5]`，也就是 `"a"`。
+
+建表與讀取標記各需一輪，平均時間為 **O(n)**。字典佔用 `O(m)`，布林陣列佔用 `O(n)`，合計為 **O(n)**。這個方法省去第二輪的字串查詢，代價是即使有大量重複值，仍要配置 `n` 個標記。
+
+## 解法五 字典與雙向鏈結串列
+
+**`KthDistinctLinkedList`** 在讀取陣列時，讓 `uniqueList` 隨時保留「到目前為止只出現一次」的字串。新值加到尾端，重複值移除原節點，剩餘節點的相對順序自然保留下來。
+
+字典 `nodes` 的值是可為空的 `LinkedListNode<string>?`，可分辨三種狀態。
+
+| 讀入前的字典狀態 | 這次是第幾次出現 | 如何處理 |
 | --- | --- | --- |
-| `"d"` | 掃描整個陣列後只出現 1 次 | 第 1 個 |
-| `"b"` | 找到第 2 次時提前停止 | 不計入 |
-| `"c"` | 找到第 2 次時提前停止 | 不計入 |
-| 第二個 `"b"` | 找到第 2 次時提前停止 | 不計入 |
-| 第二個 `"c"` | 找到第 2 次時提前停止 | 不計入 |
-| `"a"` | 掃描整個陣列後只出現 1 次 | 第 2 個，回傳 `"a"` |
+| 查無此鍵 | 第一次 | 加到串列尾端，記住節點 |
+| 有鍵且指向節點 | 第二次 | 移除該節點，把字典的值改為 `null` |
+| 有鍵且值為 `null` | 第三次以上 | 保持原狀 |
 
-### 複雜度
+### 虛擬碼
 
-- 時間複雜度：`O(n²)`，最壞情況下每個候選字串都要掃描整個陣列。
-- 空間複雜度：`O(1)`，只使用固定數量的索引與計數變數。
+```text
+建立空字典 nodes 和空串列 uniqueList
+依序讀取 arr 中的 value
+    若 nodes 中沒有這個鍵
+        nodes[value] = 新增到串列尾端的節點
+    否則若 nodes[value] 仍指向節點
+        從串列移除該節點
+        nodes[value] = null
 
-## 解法比較
+從串列頭部依序讀取 value
+    k 減 1
+    若 k 等於 0，回傳 value
+回傳 ""
+```
 
-| 解法 | 核心資料結構 | 時間複雜度 | 額外空間 | 特點 |
+### 範例演示
+
+```text
+索引   操作                 uniqueList
+ 0     尾端加入 d           [d]
+ 1     尾端加入 b           [d] ⇄ [b]
+ 2     尾端加入 c           [d] ⇄ [b] ⇄ [c]
+ 3     移除中間的 b         [d] ⇄ [c]
+ 4     移除尾端的 c         [d]
+ 5     尾端加入 a           [d] ⇄ [a]
+```
+
+讀完後，從串列頭部走到第 2 個節點就得到 `"a"`。如果此時又讀到一個 `b`，字典仍然保有 `"b"` 這個鍵，值為 `null`，所以不會把它加回串列。
+
+```csharp
+if (!nodes.TryGetValue(value, out LinkedListNode<string>? node))
+{
+    nodes[value] = uniqueList.AddLast(value);
+}
+else if (node != null)
+{
+    uniqueList.Remove(node);
+    // 保留鍵並用 null 表示已重複，避免第三次出現時又被當成新字串。
+    nodes[value] = null;
+}
+```
+
+### 為什麼字典要保存節點？
+
+- `uniqueList.Remove(value)` 要從頭尋找相符的值，最壞要走訪 `m` 個節點，時間為 `O(m)`。
+- `uniqueList.Remove(node)` 已經取得要移除的節點，只需調整相鄰節點的連結，時間為 `O(1)`。
+
+這也是 **LRU Cache** 常用的組合。字典負責定位節點，雙向鏈結串列負責維持順序。LRU 會在存取後移動節點來更新使用順序，本題則在第二次遇到相同字串時移除節點。
+
+原陣列只需讀一次，之後最多走訪 `k` 個節點，平均時間為 **O(n + k) = O(n)**。字典與串列各自最多保存 `m` 筆資料，額外空間為 **O(m)**。這個方法適合理解如何逐筆維護候選順序，但需要配置節點，且必須讀完輸入才能確定最終答案。
+
+## 五種解法比較
+
+| 解法 | 時間 | 額外空間 | 如何保留順序 | 適合的情境 |
 | --- | --- | --- | --- | --- |
-| `KthDistinct` | `Dictionary<string, int>` | `O(n)` | `O(n)` | 效率較佳，計數與順序判斷責任清楚 |
-| `KthDistinctBruteForce` | 無 | `O(n²)` | `O(1)` | 寫法直接，適合對照定義與理解空間取捨 |
+| 字典計數 | 平均 O(n) | O(m) | 第二輪讀原陣列 | 一般解題，或還要查詢次數 |
+| 暴力逐項比對 | 最壞 O(n²) | O(1) | 外層依序選取候選 | 額外空間受限 |
+| 雙 HashSet | 平均 O(n) | O(m) | 第二輪讀原陣列 | 練習集合判重 |
+| 字典與布林陣列 | 平均 O(n) | O(n) | 依索引讀取標記 | 希望第二輪省去字串查詢 |
+| 字典與雙向鏈結串列 | 平均 O(n) | O(m) | 串列保留候選順序 | 希望只讀一次原始輸入 |
 
-兩個方法都不會排序或修改 `arr`，因此呼叫前後的輸入內容與順序保持不變。
+**一般解題推薦 `KthDistinct`。** 它只維護一個字典，計數和順位分開處理。若想練習不同的資料結構，可以對照解法三如何辨識重複、解法四如何取消標記，以及解法五如何直接移除節點。
 
-## 可執行測試設計
+平均時間同為 O(n) 的方法，仍有不同的雜湊查詢次數、陣列配置與節點配置成本。這裡比較的是演算法的成長趨勢，沒有進行執行時間排名。
 
-`Main` 會執行 6 組固定案例，每組分別驗證兩種解法，共 12 項檢查：
+## 時間下界
 
-- 官方典型案例。
-- 所有字串皆不重複。
-- distinct string 數量少於 `k`。
-- 單一元素邊界。
-- 所有字串都重複。
-- 混合重複資料中的原始順序判斷。
+即使 `k = 1`，最後一個值也可能改變答案。
 
-每項檢查都列出 Expected、Actual 與 PASS/FAIL。若任一檢查失敗，程式會設定非零結束碼，方便在命令列或自動化流程中偵測錯誤。
+| `arr` | 只出現一次的字串 | 第 1 個 |
+| --- | --- | --- |
+| `["a", "b", "c", "d", "e"]` | `["a", "b", "c", "d", "e"]` | `"a"` |
+| `["a", "b", "c", "d", "a"]` | `["b", "c", "d"]` | `"b"` |
 
-## 專案結構
+更一般地說，假設第一項是 `"a"`，其餘位置都是 `"b"`，且 `n ≥ 3`。若演算法跳過後面任一位置，該位置就可能藏著第二個 `"a"`。兩種輸入在已讀位置上完全相同，但答案會改變。因此最壞情況至少要檢查 `n - 1` 個位置，時間下界為 **Ω(n)**。
+
+這也解釋了為什麼掃描兩輪仍然是線性時間。即使讀滿兩輪，`2n` 的成長速度仍與 `n` 同階。
+
+## 常見錯誤
+
+| 寫法 | 會發生什麼事 | 修正方式 |
+| --- | --- | --- |
+| 直接使用 LINQ 的 `Distinct()` 再取第 `k` 個 | 範例一會保留一個 `b` 和一個 `c` | 排除所有出現至少兩次的值 |
+| 第一次遇到某值就算入最終順位 | `["a", "b", "c", "a"]` 的第一個 `a` 會在最後失去資格 | 確認只出現一次後再計入順位 |
+| 排序或依賴雜湊集合的列舉順序 | 範例一若依字母排序，`a` 會排到 `d` 前面 | 依原始索引或候選串列取值 |
+| 第二次出現就刪除 `nodes` 的鍵 | `["a", "a", "a", "b"]` 的第三個 `a` 會被重新加入 | 留下鍵並將節點設為 `null` |
+
+## 測試與執行
+
+### 測試案例
+
+`Main` 將 9 組案例交給 `RunCase`。每組都用同一份輸入和預先指定的答案檢查 5 種解法，共 45 項檢查。下表列出前三組官方範例以外的 6 組案例。
+
+| 檢查重點 | `arr` | `k` | 預期回傳值 |
+| --- | --- | ---: | --- |
+| 只有一個字串 | `["only"]` | 1 | `"only"` |
+| 全部重複 | `["x", "x", "y", "y"]` | 1 | `""` |
+| 保留原始順序 | `["x", "y", "x", "z", "w", "z"]` | 2 | `"w"` |
+| 同一字串出現三次 | `["a", "a", "a", "b"]` | 1 | `"b"` |
+| 最後才發現首項重複 | `["a", "b", "c", "a"]` | 1 | `"b"` |
+| `k` 等於陣列長度 | `["z", "a", "m"]` | 3 | `"m"` |
+
+### 專案結構與執行方式
 
 ```text
 leetcode_2053/
@@ -193,23 +387,17 @@ leetcode_2053/
     └── Program.cs
 ```
 
-## 建置與執行
+安裝支援 `net10.0` 的 .NET SDK，從含有 `leetcode_2053.sln` 的目錄執行以下指令。
 
-需求：安裝支援 `net10.0` 的 .NET 10 SDK。
-
-從本 repository 根目錄執行：
-
-```bash
+```powershell
 dotnet restore leetcode_2053/leetcode_2053.csproj
 dotnet build leetcode_2053/leetcode_2053.csproj --nologo
 dotnet run --no-build --project leetcode_2053/leetcode_2053.csproj
 ```
 
-目前沒有獨立的自動化測試專案；`Main` 中的 12 項自我檢查、成功建置與實際執行結果共同作為驗收依據。
+### 實際執行結果
 
-## 實際執行結果
-
-以下內容來自 `dotnet run --no-build --project leetcode_2053/leetcode_2053.csproj` 的實際輸出：
+以下節錄官方範例一的完整輸出。每個方法都會列出預期值、實際值及比對結果。
 
 ```text
 Case: 官方範例一
@@ -222,61 +410,22 @@ KthDistinctBruteForce:
   Expected: "a"
   Actual:   "a"
   Result:   PASS
+KthDistinctHashSet:
+  Expected: "a"
+  Actual:   "a"
+  Result:   PASS
+KthDistinctIndex:
+  Expected: "a"
+  Actual:   "a"
+  Result:   PASS
+KthDistinctLinkedList:
+  Expected: "a"
+  Actual:   "a"
+  Result:   PASS
+```
 
-Case: 官方範例二：全部字串皆不重複
-Input: arr = ["aaa", "aa", "a"], k = 1
-KthDistinct:
-  Expected: "aaa"
-  Actual:   "aaa"
-  Result:   PASS
-KthDistinctBruteForce:
-  Expected: "aaa"
-  Actual:   "aaa"
-  Result:   PASS
+全部案例跑完後，程式印出總結。若任何一項失敗，程式會以結束碼 `1` 結束。
 
-Case: 官方範例三：不重複字串不足 k 個
-Input: arr = ["a", "b", "a"], k = 3
-KthDistinct:
-  Expected: ""
-  Actual:   ""
-  Result:   PASS
-KthDistinctBruteForce:
-  Expected: ""
-  Actual:   ""
-  Result:   PASS
-
-Case: 邊界案例：陣列只有一個字串
-Input: arr = ["only"], k = 1
-KthDistinct:
-  Expected: "only"
-  Actual:   "only"
-  Result:   PASS
-KthDistinctBruteForce:
-  Expected: "only"
-  Actual:   "only"
-  Result:   PASS
-
-Case: 全部重複
-Input: arr = ["x", "x", "y", "y"], k = 1
-KthDistinct:
-  Expected: ""
-  Actual:   ""
-  Result:   PASS
-KthDistinctBruteForce:
-  Expected: ""
-  Actual:   ""
-  Result:   PASS
-
-Case: 維持原始順序
-Input: arr = ["x", "y", "x", "z", "w", "z"], k = 2
-KthDistinct:
-  Expected: "w"
-  Actual:   "w"
-  Result:   PASS
-KthDistinctBruteForce:
-  Expected: "w"
-  Actual:   "w"
-  Result:   PASS
-
-Summary: 12/12 checks passed.
+```text
+Summary: 45/45 checks passed.
 ```

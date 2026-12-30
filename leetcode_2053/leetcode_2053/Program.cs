@@ -59,21 +59,35 @@
         /// <param name="args"></param>
         static void Main(string[] args)
         {
-            int passedChecks = 0;
-            int totalChecks = 0;
+            Func<string[], int, string>[] solutions =
+            [
+                KthDistinct,
+                KthDistinctBruteForce,
+                KthDistinctHashSet,
+                KthDistinctIndex,
+                KthDistinctLinkedList
+            ];
 
-            passedChecks += RunCase("官方範例一", ["d", "b", "c", "b", "c", "a"], 2, "a");
-            totalChecks += 2;
-            passedChecks += RunCase("官方範例二：全部字串皆不重複", ["aaa", "aa", "a"], 1, "aaa");
-            totalChecks += 2;
-            passedChecks += RunCase("官方範例三：不重複字串不足 k 個", ["a", "b", "a"], 3, string.Empty);
-            totalChecks += 2;
-            passedChecks += RunCase("邊界案例：陣列只有一個字串", ["only"], 1, "only");
-            totalChecks += 2;
-            passedChecks += RunCase("全部重複", ["x", "x", "y", "y"], 1, string.Empty);
-            totalChecks += 2;
-            passedChecks += RunCase("維持原始順序", ["x", "y", "x", "z", "w", "z"], 2, "w");
-            totalChecks += 2;
+            (string Name, string[] Arr, int K, string Expected)[] testCases =
+            [
+                ("官方範例一", ["d", "b", "c", "b", "c", "a"], 2, "a"),
+                ("官方範例二：全部字串皆不重複", ["aaa", "aa", "a"], 1, "aaa"),
+                ("官方範例三：不重複字串不足 k 個", ["a", "b", "a"], 3, string.Empty),
+                ("邊界案例：陣列只有一個字串", ["only"], 1, "only"),
+                ("全部重複", ["x", "x", "y", "y"], 1, string.Empty),
+                ("維持原始順序", ["x", "y", "x", "z", "w", "z"], 2, "w"),
+                ("同一字串出現三次", ["a", "a", "a", "b"], 1, "b"),
+                ("最後才發現首項重複", ["a", "b", "c", "a"], 1, "b"),
+                ("k 等於陣列長度", ["z", "a", "m"], 3, "m")
+            ];
+
+            int passedChecks = 0;
+            int totalChecks = testCases.Length * solutions.Length;
+
+            foreach (var testCase in testCases)
+            {
+                passedChecks += RunCase(testCase.Name, testCase.Arr, testCase.K, testCase.Expected, solutions);
+            }
 
             Console.WriteLine($"Summary: {passedChecks}/{totalChecks} checks passed.");
 
@@ -89,7 +103,7 @@
         /// 此方法不會修改輸入陣列；若不重複字串不足 <paramref name="k"/> 個，則回傳空字串。
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
-        /// <param name="k">要取得的不重複字串順位，採一維計數。</param>
+        /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
         /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinct(string[] arr, int k)
         {
@@ -133,7 +147,7 @@
         /// 此方法不使用額外集合且不修改輸入陣列；若不重複字串不足 <paramref name="k"/> 個，則回傳空字串。
         /// </summary>
         /// <param name="arr">依題目原始順序排列的字串陣列。</param>
-        /// <param name="k">要取得的不重複字串順位，採一維計數。</param>
+        /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
         /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinctBruteForce(string[] arr, int k)
         {
@@ -172,28 +186,153 @@
         }
 
         /// <summary>
-        /// 執行一組固定測試資料，分別比對字典解法與暴力解法的實際輸出，並列印 Expected、Actual 與 PASS/FAIL。
-        /// 輸入案例須符合題目限制；回傳值代表本案例兩種解法中通過的檢查數，範圍為 0 到 2。
+        /// 用兩個集合分別記錄看過的字串和重複的字串，再依原陣列順序跳過所有重複項目。
+        /// </summary>
+        /// <param name="arr">依題目原始順序排列的字串陣列。</param>
+        /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
+        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        public static string KthDistinctHashSet(string[] arr, int k)
+        {
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> duplicates = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (string value in arr)
+            {
+                // Add 回傳 false 表示先前已看過這個值，連第一次出現的位置也要排除。
+                if (!seen.Add(value))
+                {
+                    duplicates.Add(value);
+                }
+            }
+
+            foreach (string value in arr)
+            {
+                if (duplicates.Contains(value))
+                {
+                    continue;
+                }
+
+                k--;
+                if (k == 0)
+                {
+                    return value;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// 記住每個字串第一次出現的位置，遇到重複時取消該位置的標記。
+        /// 第二輪直接按索引讀取標記，無須再用字串查詢字典。
+        /// </summary>
+        /// <param name="arr">依題目原始順序排列的字串陣列。</param>
+        /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
+        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        public static string KthDistinctIndex(string[] arr, int k)
+        {
+            Dictionary<string, int> firstIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+            bool[] isUnique = new bool[arr.Length];
+
+            for (int i = 0; i < arr.Length; i++)
+            {
+                if (firstIndex.TryGetValue(arr[i], out int index))
+                {
+                    // 只有首次出現的位置可能為 true，後續位置保留預設的 false。
+                    isUnique[index] = false;
+                }
+                else
+                {
+                    firstIndex.Add(arr[i], i);
+                    isUnique[i] = true;
+                }
+            }
+
+            for (int i = 0; i < isUnique.Length; i++)
+            {
+                if (!isUnique[i])
+                {
+                    continue;
+                }
+
+                k--;
+                if (k == 0)
+                {
+                    return arr[i];
+                }
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// 依出現順序將字串加入雙向鏈結串列，第二次出現時透過字典找到並移除原節點。
+        /// 讀完陣列後，串列只留下恰好出現一次的字串。
+        /// </summary>
+        /// <param name="arr">依題目原始順序排列的字串陣列。</param>
+        /// <param name="k">要取得的不重複字串順位，從 1 開始計算。</param>
+        /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
+        public static string KthDistinctLinkedList(string[] arr, int k)
+        {
+            Dictionary<string, LinkedListNode<string>?> nodes =
+                new Dictionary<string, LinkedListNode<string>?>(StringComparer.Ordinal);
+            LinkedList<string> uniqueList = new LinkedList<string>();
+
+            foreach (string value in arr)
+            {
+                if (!nodes.TryGetValue(value, out LinkedListNode<string>? node))
+                {
+                    nodes[value] = uniqueList.AddLast(value);
+                }
+                else if (node != null)
+                {
+                    uniqueList.Remove(node);
+                    // 保留鍵並用 null 表示已重複，避免第三次出現時又被當成新字串。
+                    nodes[value] = null;
+                }
+            }
+
+            foreach (string value in uniqueList)
+            {
+                k--;
+                if (k == 0)
+                {
+                    return value;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// 以同一組輸入逐一驗證各解法，並列印每個方法的預期值、實際值與檢查結果。
         /// </summary>
         /// <param name="caseName">顯示於主控台的案例名稱。</param>
         /// <param name="arr">本案例使用的字串陣列。</param>
         /// <param name="k">本案例要查找的不重複字串順位。</param>
-        /// <param name="expected">兩種解法都應回傳的預期結果。</param>
+        /// <param name="expected">各解法都應回傳的預期結果。</param>
+        /// <param name="solutions">依展示順序排列的解法。</param>
         /// <returns>本案例通過的解法檢查數。</returns>
-        private static int RunCase(string caseName, string[] arr, int k, string expected)
+        private static int RunCase(string caseName, string[] arr, int k, string expected, Func<string[], int, string>[] solutions)
         {
-            string dictionaryActual = KthDistinct(arr, k);
-            string bruteForceActual = KthDistinctBruteForce(arr, k);
-            bool dictionaryPassed = string.Equals(dictionaryActual, expected, StringComparison.Ordinal);
-            bool bruteForcePassed = string.Equals(bruteForceActual, expected, StringComparison.Ordinal);
-
             Console.WriteLine($"Case: {caseName}");
             Console.WriteLine($"Input: arr = {FormatArray(arr)}, k = {k}");
-            PrintResult(nameof(KthDistinct), expected, dictionaryActual, dictionaryPassed);
-            PrintResult(nameof(KthDistinctBruteForce), expected, bruteForceActual, bruteForcePassed);
-            Console.WriteLine();
 
-            return (dictionaryPassed ? 1 : 0) + (bruteForcePassed ? 1 : 0);
+            int passedChecks = 0;
+            foreach (Func<string[], int, string> solve in solutions)
+            {
+                string actual = solve(arr, k);
+                bool passed = StringComparer.Ordinal.Equals(actual, expected);
+                PrintResult(solve.Method.Name, expected, actual, passed);
+
+                if (passed)
+                {
+                    passedChecks++;
+                }
+            }
+
+            Console.WriteLine();
+            return passedChecks;
         }
 
         /// <summary>
