@@ -65,6 +65,32 @@
 
 **`KthDistinct`** 用 `Dictionary<string, int>` 記錄完整次數。第一輪建立頻率表，第二輪依照 `arr` 的順序查表，只有次數等於 1 才計入順位。
 
+### StringComparer.Ordinal 是什麼？可以省略嗎？
+
+**本題可寫可不寫。** `Dictionary<string, int>` 判斷兩個字串是否為同一個 Key 時，預設就會區分大小寫。解法三的 `HashSet<string>` 判斷元素是否重複時也一樣。
+
+`StringComparer.Ordinal` 是字串比較器。它會逐一比較兩個字串的 UTF-16 編碼單元，只有長度相同、每個位置的數值都相同，才視為相等。這種比較不受語言或地區設定影響。
+
+以下兩種宣告擇一即可，判斷 Key 是否相同的結果一致。
+
+```csharp
+// 本題採用的寫法，使用預設比較器
+Dictionary<string, int> frequency = new Dictionary<string, int>();
+
+// 也可以明確指定比較器
+// Dictionary<string, int> frequency = new Dictionary<string, int>(StringComparer.Ordinal);
+```
+
+題目限定輸入只有小寫英文字母。為了看出比較器的差異，假設額外加入大寫字母，試著統計 `["a", "A", "a"]`。
+
+| 比較器 | 區分大小寫 | `"a"` 與 `"A"` 是否相同 | 統計結果 |
+| --- | :---: | :---: | --- |
+| 預設比較器 | 是 | 否 | `"a"` 2 次、`"A"` 1 次 |
+| `StringComparer.Ordinal` | 是 | 否 | `"a"` 2 次、`"A"` 1 次 |
+| `StringComparer.OrdinalIgnoreCase` | 否 | 是 | 合併計算，共 3 次 |
+
+使用預設比較器或 `StringComparer.Ordinal` 時，只有 `"A"` 出現一次。若改用 `StringComparer.OrdinalIgnoreCase`，三個元素都算在同一個 Key 下，就沒有只出現一次的字串了。
+
 ### 虛擬碼
 
 ```text

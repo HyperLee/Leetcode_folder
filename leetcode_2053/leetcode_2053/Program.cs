@@ -107,7 +107,7 @@
         /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinct(string[] arr, int k)
         {
-            Dictionary<string, int> frequency = new Dictionary<string, int>(StringComparer.Ordinal);
+            Dictionary<string, int> frequency = new Dictionary<string, int>();
 
             // 第一輪只負責建立完整頻率，避免尚未看完陣列就誤判字串為不重複。
             foreach (string value in arr)
@@ -193,8 +193,8 @@
         /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinctHashSet(string[] arr, int k)
         {
-            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
-            HashSet<string> duplicates = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> seen = new HashSet<string>();
+            HashSet<string> duplicates = new HashSet<string>();
 
             foreach (string value in arr)
             {
@@ -231,7 +231,7 @@
         /// <returns>第 <paramref name="k"/> 個只出現一次的字串；若不存在則為空字串。</returns>
         public static string KthDistinctIndex(string[] arr, int k)
         {
-            Dictionary<string, int> firstIndex = new Dictionary<string, int>(StringComparer.Ordinal);
+            Dictionary<string, int> firstIndex = new Dictionary<string, int>();
             bool[] isUnique = new bool[arr.Length];
 
             for (int i = 0; i < arr.Length; i++)
@@ -275,7 +275,7 @@
         public static string KthDistinctLinkedList(string[] arr, int k)
         {
             Dictionary<string, LinkedListNode<string>?> nodes =
-                new Dictionary<string, LinkedListNode<string>?>(StringComparer.Ordinal);
+                new Dictionary<string, LinkedListNode<string>?>();
             LinkedList<string> uniqueList = new LinkedList<string>();
 
             foreach (string value in arr)
@@ -322,7 +322,7 @@
             foreach (Func<string[], int, string> solve in solutions)
             {
                 string actual = solve(arr, k);
-                bool passed = StringComparer.Ordinal.Equals(actual, expected);
+                bool passed = string.Equals(actual, expected);
                 PrintResult(solve.Method.Name, expected, actual, passed);
 
                 if (passed)
