@@ -3,17 +3,15 @@
 ![LeetCode](https://img.shields.io/badge/LeetCode-1791-FFA116?logo=leetcode&logoColor=black)
 ![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 
-這是一個以 .NET 10 主控台程式實作的教學專案。專案保留原有的字典統計法與前兩邊判斷法，並加入候選驗證法；直接執行程式即可比較三種思考方式，並確認每種解法都回傳正確中心點且不修改輸入資料。
+給你 `[[1,2],[2,3],[4,2]]`，只看前兩組數字，能確定答案是 `2` 嗎？關鍵在於題目保證這是一張**合法星型圖**。外圍節點各自只出現一次，所以第二次看到 `2`，就可以停止搜尋。
 
-- [題目說明](#題目說明)
-- [解題概念與出發點](#解題概念與出發點)
-- [解法一：字典統計法](#解法一字典統計法)
-- [解法二：前兩條邊判斷法](#解法二前兩條邊判斷法)
-- [解法三：首邊候選驗證法](#解法三首邊候選驗證法)
-- [三種解法比較](#三種解法比較)
-- [可執行測試資料](#可執行測試資料)
-- [建置與執行](#建置與執行)
-- [實際執行結果](#實際執行結果)
+本專案用 .NET 10 實作五種解法。以下保留程式的方法編號，依照推導順序介紹。若要直接查看推薦提交的版本，請看[解法二](#解法二前兩條邊判斷法)。
+
+- [題目說明](#題目說明) · [圖論基礎](#圖論基礎) · [五個關鍵性質](#五個關鍵性質)
+- [限制條件如何影響解法](#限制條件如何影響解法) · [從統計到只看兩條邊](#從統計到只看兩條邊)
+- [一、字典](#解法一字典統計法) · [四、陣列](#解法四陣列統計度數) · [五、集合](#解法五尋找第一個重複節點) · [三、候選排除](#解法三首邊候選驗證法) · [二、共同端點](#解法二前兩條邊判斷法)
+- [非星型圖反例](#非星型圖反例) · [五種解法比較](#五種解法比較) · [常見問題](#常見問題)
+- [測試案例](#測試案例) · [專案結構](#專案結構) · [建置與執行](#建置與執行) · [實際執行結果](#實際執行結果)
 
 ## 題目說明
 
@@ -52,26 +50,59 @@
 
 題目連結：[1791. Find Center of Star Graph](https://leetcode.com/problems/find-center-of-star-graph/)
 
-## 解題概念與出發點
+## 圖論基礎
 
-星型圖有兩個非常重要的性質：
+把官方範例一畫出來，先看看每個節點接了幾條線。
 
-1. 中心節點出現在每一條邊中，因此總共出現 `n - 1` 次。
-2. 任取兩條不同的邊，它們唯一的共同端點必定是中心。
+```text
+    1
+    |
+4 ─ 2 ─ 3
+```
 
-從第一個性質可以直接統計所有節點的出現次數，這形成解法一。第二個性質進一步告訴我們，其實不必走訪全部資料，只比較前兩條邊就能找到中心，這形成解法二。
+| 名詞 | 在這張圖中的意思 |
+| --- | --- |
+| 節點（Vertex / Node） | 圖中的四個點，編號為 1、2、3、4 |
+| 邊（Edge） | 連接兩個節點的線，例如 `[1,2]` |
+| 無向圖（Undirected Graph） | 邊沒有方向，`[1,2]` 和 `[2,1]` 表示同一條邊 |
+| 度數（Degree） | 接到某節點的邊數。每條邊的兩端各計一次，所以節點 2 的度數為 3 |
+| 中心（Center） | 連接所有外圍節點的 2 |
+| 葉節點（Leaf） | 只接一條邊的 1、3、4 |
 
-若希望保留「中心必須存在於每條邊」的直觀驗證過程，又不想配置字典，可以先從第一條邊取得兩個候選。只要第一個候選被任何一條邊排除，另一個候選依合法星型圖契約就必定是中心；這形成解法三。
+## 五個關鍵性質
 
-三種方法共同遵守以下契約：
+1. 中心連到其餘所有節點，所以度數為 `n - 1`。
+2. 每個外圍節點只連到中心，所以度數為 `1`。
+3. 整張圖總共只有 `n - 1` 條邊，中心已經占了全部，因此每條邊都包含中心。
+4. 節點的出現次數等於度數。只有中心出現至少兩次。
+5. 任取兩條不同的邊，由第 3 點可知它們都包含中心。若還共用另一個端點，該外圍節點的度數就至少為 2，與第 2 點矛盾。因此共同端點恰好只有中心。
 
-- 輸入必須是合法星型圖。
-- 回傳唯一的中心節點編號。
-- 只讀取 `edges`，不修改外層陣列或任何內層邊陣列。
+## 限制條件如何影響解法
+
+| 題目保證 | 可以省下的工作 |
+| --- | --- |
+| `n >= 3` 且邊數是 `n - 1` | 至少有兩條邊，可以直接取 `edges[0]` 和 `edges[1]` |
+| 編號從 1 到 n，且 `n = edges.Length + 1` | 可以用編號當陣列索引，無須另外建立編號對照表 |
+| 輸入是合法星型圖 | 可以利用唯一重複端點提早結束，無須先驗證整張圖 |
+
+## 從統計到只看兩條邊
+
+先問「誰出現了幾次」，再問「為了知道答案，哪些資料其實可以省略」。
+
+```text
+解法一  字典統計所有節點
+  ├─ 編號連續，能直接當索引嗎？ → 解法四  陣列統計
+  ├─ 只想知道誰重複，需要次數嗎？ → 解法五  HashSet
+  └─ 第一條邊已有中心，還要記其他節點嗎？
+       ↓
+     解法三  只追蹤第一個候選
+       ↓     錯誤候選最晚何時會被排除？
+     解法二  第二條邊就能決定答案
+```
 
 ## 解法一：字典統計法
 
-API：`FindCenter(int[][] edges)`
+最直覺的做法是把每個編號出現的次數記下來。即使還不熟悉圖論，也可以把這題當作字詞頻率統計來做。
 
 ### 設計步驟
 
@@ -79,6 +110,33 @@ API：`FindCenter(int[][] edges)`
 2. 走訪每條邊的兩個端點，將對應節點的次數加一。
 3. 統計完成後，尋找出現次數等於 `edges.Length` 的節點。
 4. 回傳該節點；題目保證合法星型圖，所以一定存在且只有一個符合者。
+
+```csharp
+public static int FindCenter(int[][] edges)
+{
+    Dictionary<int, int> nodeOccurrences = new();
+
+    foreach (int[] edge in edges)
+    {
+        foreach (int node in edge)
+        {
+            nodeOccurrences[node] = nodeOccurrences.GetValueOrDefault(node) + 1;
+        }
+    }
+
+    // 中心節點是唯一出現在每一條邊的節點，因此其累計次數會等於總邊數。
+    foreach (KeyValuePair<int, int> occurrence in nodeOccurrences)
+    {
+        if (occurrence.Value == edges.Length)
+        {
+            return occurrence.Key;
+        }
+    }
+
+    // 題目保證輸入是合法星型圖；此回傳值只作為契約遭破壞時的防禦性結果。
+    return -1;
+}
+```
 
 ### 為什麼正確
 
@@ -102,42 +160,93 @@ API：`FindCenter(int[][] edges)`
 
 因此回傳 `2`。
 
-## 解法二：前兩條邊判斷法
+## 解法四：陣列統計度數
 
-API：`FindCenter2(int[][] edges)`
+既然節點編號連續，能不能直接用 `degree[2]` 記錄節點 2 接了幾條邊？
 
-### 設計步驟
+由邊數算出 `n`，配置長度為 `n + 1` 的陣列並保留索引 0。每讀到一條無向邊，兩端度數各加一，最後依編號尋找度數為 `n - 1` 的節點。
 
-1. 將前兩條邊視為 `[a,b]` 與 `[c,d]`。
-2. 檢查 `a` 是否等於 `c` 或 `d`：
-   - 若是，`a` 同時存在於前兩條邊，所以 `a` 是中心。
-   - 若否，合法星型圖仍必須有共同端點，因此 `b` 一定是中心。
-3. 直接回傳判斷結果，不需要走訪其餘邊。
+```csharp
+public static int FindCenter4(int[][] edges)
+{
+    int n = edges.Length + 1;
+    // 保留索引 0，讓最大節點編號 n 也能直接用來查表。
+    int[] degree = new int[n + 1];
 
-### 為什麼正確
+    foreach (int[] edge in edges)
+    {
+        degree[edge[0]]++;
+        degree[edge[1]]++;
+    }
 
-題目保證輸入是合法星型圖，而中心會存在於任意一條邊。前兩條邊唯一重複的節點就是中心。第一條邊只有 `a`、`b` 兩個可能：若 `a` 也出現在第二條邊，答案就是 `a`；否則共同端點只能是 `b`。後續邊不可能推翻這個結論。
+    for (int node = 1; node <= n; node++)
+    {
+        if (degree[node] == n - 1)
+        {
+            return node;
+        }
+    }
 
-### 複雜度與輸入副作用
+    return -1;
+}
+```
 
-- 時間複雜度：O(1)。固定讀取四個端點並進行至多兩次相等比較。
-- 額外空間複雜度：O(1)。不建立與輸入規模相關的資料結構。
-- 輸入副作用：無，只讀取前兩條邊。
+### 範例演示與正確性
 
-### 範例演示：官方範例二
+官方範例一有三條邊，所以 `n = 4`，陣列長度為 5。
 
-前兩條邊是 `[1,2]` 與 `[5,1]`，可令 `a = 1`、`b = 2`、`c = 5`、`d = 1`。
+| 讀取的邊 | degree[1] | degree[2] | degree[3] | degree[4] |
+| --- | ---: | ---: | ---: | ---: |
+| 初始 | 0 | 0 | 0 | 0 |
+| `[1,2]` | 1 | 1 | 0 | 0 |
+| `[2,3]` | 1 | 2 | 1 | 0 |
+| `[4,2]` | 1 | 3 | 1 | 1 |
 
-| 比較 | 結果 | 說明 |
+每個索引累積的值就是該節點的度數。只有 `degree[2] == 3`，所以回傳 `2`。這與字典法使用相同判準，陣列可直接索引，省去雜湊查找。
+
+掃描邊與陣列共需 O(n) 時間，額外空間為 O(n)。若編號很稀疏，字典通常更合適。
+
+## 解法五：尋找第一個重複節點
+
+只要知道某個節點曾經出現過，就能判斷它是否重複。依序把端點加入 `HashSet<int>`，當 `Add` 回傳 `false`，立即回傳該節點。
+
+```csharp
+public static int FindCenter5(int[][] edges)
+{
+    HashSet<int> visited = new();
+
+    foreach (int[] edge in edges)
+    {
+        foreach (int node in edge)
+        {
+            // 第二條邊必定再次遇到中心，因此集合最多只會存入三個不同節點。
+            if (!visited.Add(node))
+            {
+                return node;
+            }
+        }
+    }
+
+    return -1;
+}
+```
+
+### 範例演示與正確性
+
+用 `[[1,3],[2,3]]` 看看最晚何時找到答案。
+
+| 讀到的端點 | 集合內容 | Add 結果 |
 | --- | --- | --- |
-| `a == c`，即 `1 == 5` | `false` | 第一個位置不相同 |
-| `a == d`，即 `1 == 1` | `true` | 節點 1 同時存在於兩條邊 |
+| 1 | `{1}` | true |
+| 3 | `{1,3}` | true |
+| 2 | `{1,3,2}` | true |
+| 3 | `{1,3,2}` | false，回傳 3 |
 
-條件成立，因此直接回傳 `a`，答案是 `1`。其餘兩條邊不需讀取。
+外圍節點只會出現一次，因此重複的必定是中心。前兩條邊都有中心，所以最晚讀到第四個端點就會回傳。集合最多保存三個不同節點，時間與額外空間皆為 O(1)。
 
 ## 解法三：首邊候選驗證法
 
-API：`FindCenter3(int[][] edges)`
+第一條邊已經提供了所有可能的答案。先假設第一個端點是中心，試著找出能推翻這個假設的邊。
 
 ### 設計步驟
 
@@ -145,6 +254,24 @@ API：`FindCenter3(int[][] edges)`
 2. 由第一條邊開始逐邊檢查 `firstCandidate` 是否為其中一個端點。
 3. 若遇到任何一條邊不包含 `firstCandidate`，第一個候選不可能是中心；依合法星型圖契約，立即回傳第一條邊的另一端點。
 4. 若全部邊都包含 `firstCandidate`，回傳第一個候選。
+
+```csharp
+public static int FindCenter3(int[][] edges)
+{
+    int firstCandidate = edges[0][0];
+
+    foreach (int[] edge in edges)
+    {
+        if (edge[0] != firstCandidate && edge[1] != firstCandidate)
+        {
+            // 第一個候選遭任一條邊排除後，另一個候選依題目保證必定出現在所有邊中。
+            return edges[0][1];
+        }
+    }
+
+    return firstCandidate;
+}
+```
 
 ### 為什麼正確
 
@@ -171,30 +298,118 @@ API：`FindCenter3(int[][] edges)`
 
 因為輸入保證是合法星型圖，排除 `6` 後不必再次驗證 `3`，答案就是 `3`。
 
-## 三種解法比較
+### 錯誤候選最晚何時會被排除？
 
-| 項目 | 字典統計法 | 前兩條邊判斷法 | 首邊候選驗證法 |
+| 輸入 | 第一個候選 | 實際檢查範圍 |
+| --- | --- | --- |
+| `[[1,2],[2,3],[2,4],[2,5]]` | 1 是葉節點 | 第二條邊就排除 1，回傳 2，O(1) |
+| `[[2,1],[2,3],[2,4],[2,5]]` | 2 是中心 | 四條邊全部通過，迴圈結束後回傳 2，O(n) |
+
+兩張圖只交換了第一條邊的端點順序。葉節點用完唯一的一條邊後，就不可能再出現。既然錯誤候選一定在第二條邊被排除，**通過第二條邊的候選就已經確定是中心**。這正是下一種解法的由來。
+
+## 解法二：前兩條邊判斷法
+
+### 設計步驟
+
+1. 將前兩條邊視為 `[a,b]` 與 `[c,d]`。
+2. 檢查 `a` 是否等於 `c` 或 `d`：
+   - 若是，`a` 同時存在於前兩條邊，所以 `a` 是中心。
+   - 若否，合法星型圖仍必須有共同端點，因此 `b` 一定是中心。
+3. 直接回傳判斷結果，不需要走訪其餘邊。
+
+```csharp
+public static int FindCenter2(int[][] edges)
+{
+    // 第一條邊的第一個端點若也出現在第二條邊，它就是中心；否則另一端點必為中心。
+    return edges[0][0] == edges[1][0] || edges[0][0] == edges[1][1] ? edges[0][0] : edges[0][1];
+}
+```
+
+### 為什麼正確
+
+題目保證輸入是合法星型圖，而中心會存在於任意一條邊。前兩條邊唯一重複的節點就是中心。第一條邊只有 `a`、`b` 兩個可能：若 `a` 也出現在第二條邊，答案就是 `a`；否則共同端點只能是 `b`。後續邊不可能推翻這個結論。
+
+### 複雜度與輸入副作用
+
+- 時間複雜度：O(1)。最多查看四個端點。C# 的 `||` 採短路求值，第一次比較成立就會略過第二次比較。
+- 額外空間複雜度：O(1)。不建立與輸入規模相關的資料結構。
+- 輸入副作用：無，只讀取前兩條邊。
+
+### 範例演示：官方範例二
+
+前兩條邊是 `[1,2]` 與 `[5,1]`，可令 `a = 1`、`b = 2`、`c = 5`、`d = 1`。
+
+| 比較 | 結果 | 說明 |
+| --- | --- | --- |
+| `a == c`，即 `1 == 5` | `false` | 第一個位置不相同 |
+| `a == d`，即 `1 == 1` | `true` | 節點 1 同時存在於兩條邊 |
+
+條件成立，因此直接回傳 `a`，答案是 `1`。其餘兩條邊不需讀取。
+
+## 非星型圖反例
+
+在以 3 為中心的星型圖中，額外連接葉節點 1 和 2，並把新增的邊放在最前面。
+
+```text
+    1
+   /|
+  2─3─4
+    |
+    5
+
+edges = [[1,2],[1,3],[2,3],[3,4],[3,5]]
+```
+
+節點 3 仍與其餘四個節點相連，但 1 和 2 的度數都變成 2。此時「與所有節點相連」和「出現在每條邊」已經是兩件事。
+
+| 方法 | 依目前程式推演的回傳值 | 原因 |
+| --- | ---: | --- |
+| 字典 | -1 | 沒有節點出現五次 |
+| 陣列 | -1 | 用五條邊推算出六個節點，要求度數為 5，實際最高為 4 |
+| HashSet | 1 | 第一個重複端點是 1 |
+| 候選排除 | 2 | 第三條邊排除 1，第一條邊的另一端是 2 |
+| 前兩條邊 | 1 | 前兩條邊共用 1 |
+
+這是題目範圍外的反例，表中的回傳值只用來解釋推論在哪裡失效。五種方法都沒有承諾能偵測非法輸入。
+
+## 五種解法比較
+
+| 方法 | 時間 | 額外空間 | 讀取範圍與學習重點 |
 | --- | --- | --- | --- |
-| 方法 | `FindCenter` | `FindCenter2` | `FindCenter3` |
-| 核心觀察 | 中心出現次數等於總邊數 | 任意兩條邊共享中心 | 第一條邊包含全部可能候選 |
-| 讀取範圍 | 全部邊與全部節點 | 只讀前兩條邊 | 最壞讀取全部邊，可提前結束 |
-| 時間複雜度 | O(n) | O(1) | O(n) |
-| 額外空間 | O(n) | O(1) | O(1) |
-| 是否修改輸入 | 否 | 否 | 否 |
-| 教學價值 | 直接呈現節點度數／出現次數 | 展示如何利用題目保證消除遍歷 | 展示候選排除與迴圈不變量 |
+| `FindCenter` | O(n) | O(n) | 讀完所有邊，理解度數與次數的關係 |
+| `FindCenter4` | O(n) | O(n) | 讀完所有邊，用連續編號直接索引 |
+| `FindCenter5` | O(1) | O(1) | 最多讀四個端點，從輸入保證推導迴圈上限 |
+| `FindCenter3` | 最壞 O(n) | O(1) | 讀兩條或全部邊，用反例排除候選 |
+| `FindCenter2` | O(1) | O(1) | 只比較前兩條邊，無須配置集合 |
 
-實務上，若完全信任題目提供合法星型圖，`FindCenter2` 最精簡且效率最佳；字典法較接近一般圖論中的度數統計；候選驗證法則介於兩者之間，保有直觀驗證流程且不需要額外集合。
+五種方法都只讀取輸入。**推薦提交 `FindCenter2`**，它與集合版同為常數時間，但只需至多兩次相等比較。表中只計算解法本身，測試程式複製和比對輸入的成本另計。
 
-## 可執行測試資料
+## 常見問題
 
-`Main` 固定執行五組合法星型圖：兩個官方範例、中心分別位於第一欄與第二欄的最小三節點圖，以及中心位置與邊順序交錯的較大案例。
+**為什麼不能只看第一條邊？**
+`[[1,2],[1,3]]` 和 `[[1,2],[2,3]]` 的第一條邊完全相同，答案卻分別是 1 和 2。只看第一條邊無法區分兩者。
 
-每組案例對三種解法各執行兩項檢查：
+**有兩層迴圈就一定是 O(n²) 嗎？**
+每條邊固定只有兩個端點。字典法共讀取 `2(n - 1)` 個端點，集合版則最晚在第四個端點停止。要看實際執行次數的上限。
 
-1. 實際回傳值等於手動指定的 `Expected`。
-2. 執行後的二維 `edges` 仍與執行前完全相同。
+**逐邊檢查候選，能驗證圖是否合法嗎？**
+不能。候選法可能提前回傳，也沒有檢查葉節點是否重複。若要驗證整張圖，已知 `n` 時還要檢查邊數、端點範圍、每條邊是否恰有一端為中心，以及其餘 `n - 1` 個端點是否各出現一次。
 
-因此共有 `5 組案例 × 3 種解法 × 2 項檢查 = 30` 項檢查。每種解法都取得獨立的深層副本，避免未來某個實作改為會修改輸入時污染其他解法的案例。任一檢查失敗時，主控台會顯示 `FAIL`，程序結束碼也會設為 `1`。
+## 測試案例
+
+`Main` 執行七組合法輸入。下表的欄位組合依序表示中心在第一條、第二條邊的位置。
+
+| 案例 | 中心所在欄位 | 預期答案 |
+| --- | --- | ---: |
+| 官方範例一 | 第二、第一 | 2 |
+| 官方範例二 | 第一、第二 | 1 |
+| 最小星型圖，中心在第一欄 | 第一、第一 | 2 |
+| 最小星型圖，中心在第二欄 | 第二、第二 | 3 |
+| 邊順序與中心位置交錯 | 第二、第二 | 3 |
+| 中心由第二欄換到第一欄 | 第二、第一 | 3 |
+| 最大星型圖，100000 個節點 | 第一、第一 | 100000 |
+
+每個方法都取得獨立的深層副本，分別檢查答案與執行後的輸入內容，共 `7 × 5 × 2 = 70` 項。任一項失敗時結束碼為 1。最大案例只印出邊數，所有方法仍收到完整的 99999 條邊。
 
 ## 專案結構
 
@@ -222,11 +437,12 @@ dotnet run --no-build --project leetcode_1791/leetcode_1791.csproj
 git diff --check
 ```
 
-目前沒有獨立的自動化測試專案；`Main` 中的 deterministic harness、編譯結果與 formatter verification 共同作為本專案的驗收檢查。
+目前沒有獨立的測試專案，直接執行主控台程式即可驗證七組案例。
 
 ## 實際執行結果
 
-以下內容來自 `dotnet run --no-build --project leetcode_1791/leetcode_1791.csproj` 的實際輸出：
+<details>
+<summary>展開七組案例的完整輸出（70/70 通過）</summary>
 
 ```text
 Case: 官方範例一
@@ -235,6 +451,8 @@ Expected: 2
 FindCenter  Actual: 2 | Input preserved: True | PASS
 FindCenter2 Actual: 2 | Input preserved: True | PASS
 FindCenter3 Actual: 2 | Input preserved: True | PASS
+FindCenter4 Actual: 2 | Input preserved: True | PASS
+FindCenter5 Actual: 2 | Input preserved: True | PASS
 
 Case: 官方範例二
 Edges: [[1, 2], [5, 1], [1, 3], [1, 4]]
@@ -242,6 +460,8 @@ Expected: 1
 FindCenter  Actual: 1 | Input preserved: True | PASS
 FindCenter2 Actual: 1 | Input preserved: True | PASS
 FindCenter3 Actual: 1 | Input preserved: True | PASS
+FindCenter4 Actual: 1 | Input preserved: True | PASS
+FindCenter5 Actual: 1 | Input preserved: True | PASS
 
 Case: 最小星型圖：中心在第一欄
 Edges: [[2, 1], [2, 3]]
@@ -249,6 +469,8 @@ Expected: 2
 FindCenter  Actual: 2 | Input preserved: True | PASS
 FindCenter2 Actual: 2 | Input preserved: True | PASS
 FindCenter3 Actual: 2 | Input preserved: True | PASS
+FindCenter4 Actual: 2 | Input preserved: True | PASS
+FindCenter5 Actual: 2 | Input preserved: True | PASS
 
 Case: 最小星型圖：中心在第二欄
 Edges: [[1, 3], [2, 3]]
@@ -256,6 +478,8 @@ Expected: 3
 FindCenter  Actual: 3 | Input preserved: True | PASS
 FindCenter2 Actual: 3 | Input preserved: True | PASS
 FindCenter3 Actual: 3 | Input preserved: True | PASS
+FindCenter4 Actual: 3 | Input preserved: True | PASS
+FindCenter5 Actual: 3 | Input preserved: True | PASS
 
 Case: 邊順序與中心位置交錯
 Edges: [[6, 3], [1, 3], [3, 5], [2, 3], [3, 4]]
@@ -263,6 +487,28 @@ Expected: 3
 FindCenter  Actual: 3 | Input preserved: True | PASS
 FindCenter2 Actual: 3 | Input preserved: True | PASS
 FindCenter3 Actual: 3 | Input preserved: True | PASS
+FindCenter4 Actual: 3 | Input preserved: True | PASS
+FindCenter5 Actual: 3 | Input preserved: True | PASS
 
-Summary: 30/30 checks passed.
+Case: 中心由第二欄換到第一欄
+Edges: [[1, 3], [3, 2]]
+Expected: 3
+FindCenter  Actual: 3 | Input preserved: True | PASS
+FindCenter2 Actual: 3 | Input preserved: True | PASS
+FindCenter3 Actual: 3 | Input preserved: True | PASS
+FindCenter4 Actual: 3 | Input preserved: True | PASS
+FindCenter5 Actual: 3 | Input preserved: True | PASS
+
+Case: 最大星型圖
+Edge count: 99999
+Expected: 100000
+FindCenter  Actual: 100000 | Input preserved: True | PASS
+FindCenter2 Actual: 100000 | Input preserved: True | PASS
+FindCenter3 Actual: 100000 | Input preserved: True | PASS
+FindCenter4 Actual: 100000 | Input preserved: True | PASS
+FindCenter5 Actual: 100000 | Input preserved: True | PASS
+
+Summary: 70/70 checks passed.
 ```
+
+</details>

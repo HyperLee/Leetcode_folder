@@ -23,10 +23,10 @@
         /// Output: 1
         ///
         /// Constraints:
-        /// - 3 &lt;= n &lt;= 10^5
+        /// - 3 <= n <= 10^5
         /// - edges.length == n - 1
         /// - edges[i].length == 2
-        /// - 1 &lt;= u_i, v_i &lt;= n
+        /// - 1 <= u_i, v_i <= n
         /// - u_i != v_i
         /// - edges represents a valid star graph.
         /// </para>
@@ -50,16 +50,16 @@
         /// 輸出：1
         ///
         /// 限制條件：
-        /// - 3 &lt;= n &lt;= 10^5
+        /// - 3 <= n <= 10^5
         /// - edges.length == n - 1
         /// - edges[i].length == 2
-        /// - 1 &lt;= u_i, v_i &lt;= n
+        /// - 1 <= u_i, v_i <= n
         /// - u_i != v_i
         /// - edges 表示一個有效的星型圖。
         /// </para>
         /// </summary>
         /// <remarks>
-        /// 執行五組固定案例，比較三種尋找中心點的解法，並驗證所有解法都不會修改輸入陣列。
+        /// 執行七組固定案例，比較五種尋找中心點的解法，並驗證所有解法都不會修改輸入陣列。
         /// </remarks>
         /// <param name="args">命令列參數；本範例不使用。</param>
         private static void Main(string[] args)
@@ -95,6 +95,17 @@
                 },
                 3));
 
+            AddResult(RunCase(
+                "中心由第二欄換到第一欄",
+                new[] { new[] { 1, 3 }, new[] { 3, 2 } },
+                3));
+
+            const int maxNodes = 100_000;
+            int[][] largeEdges = Enumerable.Range(1, maxNodes - 1)
+                .Select(leaf => new[] { maxNodes, leaf })
+                .ToArray();
+            AddResult(RunCase("最大星型圖", largeEdges, maxNodes));
+
             Console.WriteLine($"Summary: {passedChecks}/{totalChecks} checks passed.");
             Environment.ExitCode = passedChecks == totalChecks ? 0 : 1;
 
@@ -106,7 +117,7 @@
         }
 
         /// <summary>
-        /// 執行一組合法星型圖測試資料，依序驗證三種主要解法的答案與輸入保持不變契約。
+        /// 執行一組合法星型圖測試資料，依序驗證五種解法的答案與輸入保持不變契約。
         /// </summary>
         /// <param name="name">顯示於主控台的案例名稱。</param>
         /// <param name="edges">描述合法星型圖的邊集合，每條邊包含兩個不同節點。</param>
@@ -118,12 +129,16 @@
             {
                 (nameof(FindCenter), FindCenter),
                 (nameof(FindCenter2), FindCenter2),
-                (nameof(FindCenter3), FindCenter3)
+                (nameof(FindCenter3), FindCenter3),
+                (nameof(FindCenter4), FindCenter4),
+                (nameof(FindCenter5), FindCenter5)
             };
             int passedChecks = 0;
 
             Console.WriteLine($"Case: {name}");
-            Console.WriteLine($"Edges: {FormatEdges(edges)}");
+            Console.WriteLine(edges.Length <= 10
+                ? $"Edges: {FormatEdges(edges)}"
+                : $"Edge count: {edges.Length}");
             Console.WriteLine($"Expected: {expected}");
 
             foreach ((string solutionName, Func<int[][], int> solver) in solutions)
@@ -253,6 +268,58 @@
             }
 
             return firstCandidate;
+        }
+
+        /// <summary>
+        /// 利用節點編號連續的特性，直接以編號為索引統計度數。時間與額外空間皆為 O(n)。
+        /// </summary>
+        /// <param name="edges">節點編號從 1 到 n 的合法星型圖，方法不修改輸入。</param>
+        /// <returns>唯一度數為 n - 1 的中心節點。</returns>
+        public static int FindCenter4(int[][] edges)
+        {
+            int n = edges.Length + 1;
+            // 保留索引 0，讓最大節點編號 n 也能直接用來查表。
+            int[] degree = new int[n + 1];
+
+            foreach (int[] edge in edges)
+            {
+                degree[edge[0]]++;
+                degree[edge[1]]++;
+            }
+
+            for (int node = 1; node <= n; node++)
+            {
+                if (degree[node] == n - 1)
+                {
+                    return node;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// 找出第一個重複出現的端點。合法星型圖最多讀取四個端點，時間與額外空間皆為 O(1)。
+        /// </summary>
+        /// <param name="edges">至少有兩條邊的合法星型圖，方法不修改輸入。</param>
+        /// <returns>唯一會重複出現的中心節點。</returns>
+        public static int FindCenter5(int[][] edges)
+        {
+            HashSet<int> visited = new();
+
+            foreach (int[] edge in edges)
+            {
+                foreach (int node in edge)
+                {
+                    // 第二條邊必定再次遇到中心，因此集合最多只會存入三個不同節點。
+                    if (!visited.Add(node))
+                    {
+                        return node;
+                    }
+                }
+            }
+
+            return -1;
         }
     }
 }
